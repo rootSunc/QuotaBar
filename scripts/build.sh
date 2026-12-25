@@ -4,13 +4,18 @@
 # 有 Developer ID 证书时设置 SIGN_IDENTITY；否则只做本机签名
 set -e
 cd "$(dirname "$0")/.."
-if [ "$1" = dmg ]; then set -- --arch arm64 --arch x86_64; dmg=1; else set --; dmg=; fi
-swift build -c release --product QuotaBar "$@"
-bin=$(swift build -c release --product QuotaBar "$@" --show-bin-path)
+if [ "$1" = dmg ]; then archs="arm64 x86_64"; dmg=1; else archs=$(uname -m); dmg=; fi
+# 逐个架构编译再合并：Xcode 16 一次编译两种架构会报语言版本错误
+set --
+for arch in $archs; do
+    options="-c release --product QuotaBar --arch $arch --scratch-path .build/$arch-release"
+    swift build $options
+    set -- "$@" "$(swift build $options --show-bin-path)/QuotaBar"
+done
 app=dist/QuotaBar.app
 rm -rf "$app"
 mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources/claude-plugin"
-cp "$bin/QuotaBar" "$app/Contents/MacOS/"
+lipo -create "$@" -output "$app/Contents/MacOS/QuotaBar"
 strip -x "$app/Contents/MacOS/QuotaBar"
 cp Resources/Info.plist "$app/Contents/"
 cp Resources/AppIcon.icns "$app/Contents/Resources/"
