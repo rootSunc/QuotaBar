@@ -64,7 +64,7 @@ Section
     ${EndIf}
   ${EndIf}
   SetOutPath "$INSTDIR"
-  File /r "${SOURCE}/*"
+  File /r "${SOURCE}\*"
   WriteUninstaller "$INSTDIR\uninstall.exe"
   CreateShortcut "$SMPROGRAMS\QuotaBar.lnk" "$INSTDIR\QuotaBar.exe"
   WriteRegStr HKCU "${ID}" "DisplayName" "QuotaBar"
