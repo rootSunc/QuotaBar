@@ -100,6 +100,17 @@ final class RuleTests: XCTestCase {
         XCTAssertEqual(failure.text, "未找到 gh 命令", "切换后已有的错误也要换语言")
     }
 
+    func testUpdateVersions() {
+        XCTAssertEqual(UpdateChecker.newer("v0.10.0", than: "0.9.3"), "0.10.0")
+        XCTAssertEqual(UpdateChecker.newer("v1.0.1", than: "1.0"), "1.0.1")
+        XCTAssertNil(UpdateChecker.newer("v0.3.0", than: "0.3.0"))
+        XCTAssertNil(UpdateChecker.newer("v1.0", than: "1.0.0"))
+        XCTAssertNil(UpdateChecker.newer("v0.2.0", than: "0.3.0"))
+        XCTAssertNil(UpdateChecker.newer("nightly/../x", than: "0.3.0"))
+        XCTAssertNotEqual(StatusImage([], update: "9.9"), StatusImage([]), "有新版时要重画图标")
+        XCTAssertGreaterThan(StatusImage([], update: "9.9").image().size.width, StatusImage([]).image().size.width)
+    }
+
     func testOldSettingsStillLoad() throws {
         let old = #"{"names":{"a":"b"},"hidden":[],"menuBar":{},"cursor":[],"seen":{}}"#
         XCTAssertEqual(try JSONDecoder().decode(Settings.self, from: Data(old.utf8)).names, ["a": "b"])

@@ -1,8 +1,9 @@
 import AppKit
 import ServiceManagement
 
-final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
+final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     let scheduler = Scheduler()
+    private let updates = UpdateChecker()
     private var item: NSStatusItem!
     private var panel: NSPanel?
     private var view: QuotaView?
@@ -26,6 +27,11 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
         scheduler.onActivity = { [unowned self] in layout() }
         scheduler.start()
         enableLoginItemOnce()
+        updates.onChange = { [unowned self] in
+            updateTitle()
+            if logging { print("update", updates.available ?? "-") }
+        }
+        updates.start(enabled: scheduler.settings.checksForUpdates ?? true)
         if CommandLine.arguments.contains("--open-panel") { DispatchQueue.main.asyncAfter(deadline: .now() + 1) { self.openPanel() } }
     }
 
@@ -44,7 +50,7 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     private func updateTitle() {
         guard let button = item.button else { return }
-        let status = StatusImage(scheduler.rows)
+        let status = StatusImage(scheduler.rows, update: updates.available)
         guard status != shown else { return }
         shown = status
         button.image = status.image()
@@ -127,6 +133,10 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     private func makeMenu() -> NSMenu {
         let menu = NSMenu()
+        if let version = updates.available {
+            add(menu, L("Download QuotaBar \(version)…", "下载 QuotaBar \(version)…")) { [unowned self] in updates.openReleasePage() }
+            menu.addItem(.separator())
+        }
         add(menu, L("Refresh Now", "立即刷新")) { [unowned self] in scheduler.refresh(.manual) }
         menu.addItem(.separator())
 
@@ -142,7 +152,7 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
         menu.addItem(list)
 
         let adding = NSMenu()
-        for provider in Provider.allCases { add(adding, provider.name + "…") { [unowned self] in addAccount(provider) } }
+        for provider in Provider.allCases where provider.canAddAccounts { add(adding, provider.name + "…") { [unowned self] in addAccount(provider) } }
         let addItem = NSMenuItem(title: L("Add Account", "添加账户"), action: nil, keyEquivalent: "")
         addItem.submenu = adding
         menu.addItem(addItem)
@@ -155,6 +165,11 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
             add(menu, L("Launch at Login", "登录时启动"), checked: enabled) { [unowned self] in
                 do { try enabled ? SMAppService.mainApp.unregister() : SMAppService.mainApp.register() } catch { alert(L("Couldn't Change Login Item", "无法更改登录项"), error.localizedDescription) }
             }
+        }
+        let checking = updates.isEnabled
+        add(menu, L("Check for Updates Automatically", "自动检查更新"), checked: checking) { [unowned self] in
+            scheduler.settings.checksForUpdates = !checking
+            updates.isEnabled = !checking
         }
         let languages = NSMenu()
         for language in Language.allCases { add(languages, language.name, checked: language == .current) { [unowned self] in setLanguage(language) } }

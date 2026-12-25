@@ -9,7 +9,7 @@ macOS 菜单栏小工具，显示所有 AI 订阅、所有账户的剩余额度�
 
 ```swift
 struct Account {            // 一个登录 = 一个账户
-  let provider: Provider    // claude / codex / cursor / copilot / antigravity
+  let provider: Provider    // claude / codex / cursor …，见 Core/Model.swift
   let id: String            // 服务端账户 ID（Claude 为账户 + 组织），用于去重
   var label: String         // 默认为邮箱或登录名，可改名
   let source: Source        // 登录所在位置：目录 / gh 用户名 / Keychain 条目
@@ -59,7 +59,7 @@ Cursor：导入时把当前 access token 存一份到 QuotaBar 自己的 Keychai
 ### 面板
 每次打开都按产品折叠。折叠行显示当前账户最紧张的窗口，标签汇总该产品所有账户的情况：
 - 0%（绿）：已用四舍五入为 0，或已过重置时间。重置时间仍在整个窗口之后的标“未开始”，用一次才开始计时。
-- 快重置（紫）：还有剩余，且 5 小时窗口剩不到 1 小时、每周剩不到 1 天、每月剩不到 3 天。
+- 快重置（紫）：还有剩余，且 5 小时窗口剩不到 1 小时、每天剩不到 4 小时、每周剩不到 1 天、每月剩不到 3 天。
 - 快用完（橙）：≥ 80%。
 
 ### 登录时启动
@@ -94,32 +94,31 @@ Cursor：导入时把当前 access token 存一份到 QuotaBar 自己的 Keychai
 - **Copilot**：商业席位返回 `unlimited: true`，没有百分比，只显示已用 credits。
 - **Antigravity**：返回的是剩余比例，要换算成已用。Gemini 与 Claude/GPT 两组各有 5h 和周窗口。
 
+### 后加的服务（未用真实订阅核对）
+
+只读取登录，从不续期；登录过期时提示打开对应工具。都不监听目录，按 15–30 分钟查询。
+
+| 服务 | 登录 | 查询 |
+|---|---|---|
+| Windsurf | — | 只读本机 `state.vscdb` 里的 `cachedPlanInfo`，不联网；以数据库修改时间作为数据时间，可能偏新 |
+| Kiro | `kiro-cli/data.sqlite3` | `GetUsageLimits`。用量含超额和赠送额度：减去超额，把赠送计入上限 |
+| Amp | 由 CLI 处理 | `amp usage` 的文字输出 |
+| Grok | `~/.grok/auth.json` | `cli-chat-proxy.grok.com/v1/billing`，过期时改用 `grok usage --json` |
+| Kimi Code | `~/.kimi-code`，或 OpenCode 里的密钥 | `api.kimi.com/coding/v1/usages`。refresh token 只能用一次，不能代为续期 |
+| GLM | OpenCode 或 `~/.claude/settings.json` 里的密钥 | `/api/monitor/usage/quota/limit`，只发往 `api.z.ai` 和 `open.bigmodel.cn` |
+| OpenCode Go | `opencode.db`，旧版为 `auth.json` | `opencode.ai/zen/go/v1/usage` |
+
+不支持的：Gemini CLI（个人账户已停用，改用 Antigravity）；Devin 要读浏览器或桌面版的会话；Droid、Warp 要另外创建 API key。Augment 可通过 `auggie account status` 查询，尚未接入。
+
 ## 6. 安全
 
 - 读 CLI 的 Keychain 条目走 `/usr/bin/security`，token 只在内存中，只发给对应官方域名。
 - 磁盘缓存只有账户标签、百分比、重置时间，权限 0600。日志不写 token 和邮箱。
-- 无遥测，无自动更新。
+- 无遥测。每 6 小时向 GitHub 查询最新版本，有新版时在菜单栏显示蓝点；只提示，不自动下载。可在菜单里关闭。
 
 ## 7. 结构
 
-```
-Sources/QuotaBar/
-  main.swift          入口
-  App.swift           菜单栏、面板、菜单
-  QuotaView.swift     面板内容（自绘位图）
-  StatusImage.swift   菜单栏图像
-  Language.swift      界面语言（默认英文，可切换中文）、错误文案
-  Scheduler.swift     监听、节流、退避、状态
-  Model.swift         数据结构、“最紧张”规则
-  Store.swift         设置与读数缓存
-  System.swift        子进程、HTTP
-  AccountSetup.swift  添加 / 移除账户，安装 Claude 插件
-  Debug.swift         --once / --png / --log
-  Providers/          每家一个文件，解析为纯函数
-claude-plugin/        Claude Code 插件
-scripts/              生成 App 图标和 README 配图
-Tests/                解析、规则、调度时机
-```
+目录说明见 [CONTRIBUTING.md](../CONTRIBUTING.md#layout)，各工具的数据来源见 [providers.zh-CN.md](providers.zh-CN.md)。
 
 ## 8. 尚未验证
 

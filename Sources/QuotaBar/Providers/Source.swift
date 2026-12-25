@@ -18,6 +18,7 @@ protocol Source {
 }
 
 extension Source {
+    var watched: [String] { [] }
     var eventGap: TimeInterval? { nil }
     var writesWhenQueried: Bool { false }
     func local(_ account: Account, _ settings: Settings, changed: Set<String>?) -> Reading? { nil }
@@ -32,4 +33,6 @@ func unique(_ accounts: [Account]) -> [Account] {
 let sources: [Provider: Source] = [
     .claude: ClaudeSource(), .codex: CodexSource(), .cursor: CursorSource(),
     .antigravity: AntigravitySource(), .copilot: CopilotSource(),
+    .windsurf: WindsurfSource(), .kiro: KiroSource(), .amp: AmpSource(), .grok: GrokSource(),
+    .kimi: KimiSource(), .glm: GLMSource(), .openCodeGo: OpenCodeGoSource(),
 ]

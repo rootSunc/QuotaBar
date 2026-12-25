@@ -61,22 +61,24 @@ enum Debug {
             let write = { (bitmap: NSBitmapImageRep?, file: String) in
                 try? bitmap?.representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: folder + "/\(file)-\(name).png"))
             }
-            // 菜单栏图像，放大 4 倍；模板图在这里按菜单栏的深浅着色
-            let status = StatusImage(rows).image(), size = status.size
-            if let bitmap = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: Int(size.width + 16) * 4, pixelsHigh: Int(size.height + 4) * 4, bitsPerSample: 8, samplesPerPixel: 4,
-                                             hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0) {
-                bitmap.size = NSSize(width: size.width + 16, height: size.height + 4)
-                NSGraphicsContext.saveGraphicsState()
-                NSGraphicsContext.current = NSGraphicsContext(bitmapImageRep: bitmap)
-                NSAppearance(named: appearance)?.performAsCurrentDrawingAppearance {
-                    let frame = NSRect(origin: NSPoint(x: 8, y: 2), size: size)
-                    status.draw(in: frame)
-                    if status.isTemplate { NSColor.labelColor.setFill(); frame.fill(using: .sourceIn) }
-                    color.setFill()
-                    NSRect(origin: .zero, size: bitmap.size).fill(using: .destinationOver)
+            for (update, file) in [(nil, "menubar"), ("9.9.9", "menubar-update")] {
+                // 菜单栏图像，放大 4 倍；模板图在这里按菜单栏的深浅着色
+                let status = StatusImage(rows, update: update).image(), size = status.size
+                if let bitmap = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: Int(size.width + 16) * 4, pixelsHigh: Int(size.height + 4) * 4, bitsPerSample: 8, samplesPerPixel: 4,
+                                                 hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0) {
+                    bitmap.size = NSSize(width: size.width + 16, height: size.height + 4)
+                    NSGraphicsContext.saveGraphicsState()
+                    NSGraphicsContext.current = NSGraphicsContext(bitmapImageRep: bitmap)
+                    NSAppearance(named: appearance)?.performAsCurrentDrawingAppearance {
+                        let frame = NSRect(origin: NSPoint(x: 8, y: 2), size: size)
+                        status.draw(in: frame)
+                        if status.isTemplate { NSColor.labelColor.setFill(); frame.fill(using: .sourceIn) }
+                        color.setFill()
+                        NSRect(origin: .zero, size: bitmap.size).fill(using: .destinationOver)
+                    }
+                    NSGraphicsContext.restoreGraphicsState()
+                    write(bitmap, file)
                 }
-                NSGraphicsContext.restoreGraphicsState()
-                write(bitmap, "menubar")
             }
             for open in [false, true] {
                 let view = QuotaView()

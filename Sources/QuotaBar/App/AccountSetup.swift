@@ -7,6 +7,7 @@ enum AccountSetup {
         case .claude, .codex, .antigravity: L("Opens the official sign-in in Terminal. The new account is kept in its own folder, so your current sign-in isn't affected.", "会在终端里打开官方登录。新账户保存在单独的目录，不影响你现在的登录。")
         case .copilot: L("Signs in to another GitHub account with gh, then switches back to the one you use now.", "会用 gh 登录另一个 GitHub 账户，完成后切换回现在使用的账户。")
         case .cursor: L("Cursor allows one sign-in at a time. QuotaBar saves the current one to your keychain, then signs in to the new account. The Cursor CLI will use the new account, and both will be shown.", "Cursor 只能同时登录一个账户。会先把当前登录保存到钥匙串，再登录新账户；之后 Cursor CLI 使用新账户，两个都会显示。")
+        default: ""
         }
     }
 
@@ -27,6 +28,7 @@ enum AccountSetup {
             \(command) auth login --hostname github.com --git-protocol "${protocol:-https}" --skip-ssh-key --web
             [ -n "$old" ] && \(command) auth switch --hostname github.com --user "$old"
             """
+        default: return ""
         }
     }
 
@@ -57,30 +59,5 @@ enum AccountSetup {
         } else if account.provider == .cursor, !account.isCurrent {
             CursorSource.deleteSaved(account.id)
         }
-    }
-}
-
-/// 随 App 附带的 Claude Code 插件，由官方命令安装和卸载
-enum ClaudePlugin {
-    static var isInstalled: Bool {
-        let file = json(FileManager.default.contents(atPath: Paths.home + "/.claude/plugins/installed_plugins.json"))
-        return (file?["plugins"] as? JSON)?["quotabar@quotabar"] != nil
-    }
-
-    static func install() -> String? {
-        guard let folder = Bundle.main.resourceURL?.appendingPathComponent("claude-plugin").path, FileManager.default.fileExists(atPath: folder) else {
-            return L("Use the packaged QuotaBar.app.", "请使用打包后的 QuotaBar.app。")
-        }
-        return run(["plugin", "install", "quotabar", "--marketplace", folder, "--scope", "user"])
-    }
-
-    static func uninstall() -> String? {
-        run(["plugin", "uninstall", "quotabar@quotabar"]) ?? run(["plugin", "marketplace", "remove", "quotabar"])
-    }
-
-    private static func run(_ arguments: [String]) -> String? {
-        guard let claude = Tool.find("claude") else { return L("The claude command wasn't found.", "没有找到 claude 命令。") }
-        guard let result = Tool.run(claude, arguments, timeout: 60) else { return L("Couldn't run claude.", "无法运行 claude。") }
-        return result.status == 0 ? nil : String(data: result.output.suffix(400), encoding: .utf8) ?? L("claude returned error \(result.status).", "claude 返回错误 \(result.status)。")
     }
 }

@@ -1,7 +1,7 @@
 import Foundation
 
 enum Provider: String, CaseIterable, Codable {
-    case claude, codex, cursor, antigravity, copilot
+    case claude, codex, cursor, antigravity, copilot, windsurf, kiro, amp, grok, kimi, glm, openCodeGo
 
     var name: String {
         switch self {
@@ -10,6 +10,13 @@ enum Provider: String, CaseIterable, Codable {
         case .cursor: "Cursor"
         case .antigravity: "Antigravity"
         case .copilot: "Copilot"
+        case .windsurf: "Windsurf"
+        case .kiro: "Kiro"
+        case .amp: "Amp"
+        case .grok: "Grok"
+        case .kimi: "Kimi Code"
+        case .glm: "GLM"
+        case .openCodeGo: "OpenCode Go"
         }
     }
     /// 菜单栏里的缩写
@@ -20,13 +27,22 @@ enum Provider: String, CaseIterable, Codable {
         case .cursor: "CU"
         case .antigravity: "AG"
         case .copilot: "CP"
+        case .windsurf: "WS"
+        case .kiro: "KR"
+        case .amp: "AM"
+        case .grok: "GK"
+        case .kimi: "KM"
+        case .glm: "GL"
+        case .openCodeGo: "OC"
         }
     }
+    /// 能否在 QuotaBar 里添加更多账户。其余的只显示官方工具当前的登录
+    var canAddAccounts: Bool { [.claude, .codex, .cursor, .antigravity, .copilot].contains(self) }
 }
 
 /// 一个额度窗口。`used` 为已用百分比，nil 表示不限量或没有百分比。
 struct Window: Codable, Equatable {
-    enum Kind: String, Codable { case fiveHour, weekly, monthly, other }
+    enum Kind: String, Codable { case fiveHour, daily, weekly, monthly, other }
     var kind: Kind
     /// 同一账户有多组额度时的组名，如 Gemini
     var group: String?
@@ -38,6 +54,7 @@ struct Window: Codable, Equatable {
     var label: String {
         let name = switch kind {
         case .fiveHour: L("5-hour", "5 小时")
+        case .daily: L("Daily", "每天")
         case .weekly: L("Weekly", "每周")
         case .monthly: L("Monthly", "每月")
         case .other: L("Quota", "额度")
@@ -53,16 +70,16 @@ struct Window: Codable, Equatable {
     /// 显示为 0%：还没用过，或已重置
     func isIdle(_ now: Date = Date()) -> Bool { current(now).map { $0.rounded() <= 0 } ?? false }
     func isHigh(_ now: Date = Date()) -> Bool { (current(now) ?? 0) >= 80 }
-    /// 快到重置时间而额度还有剩：5 小时窗口剩 1 小时，每周剩 1 天，每月剩 3 天
+    /// 快到重置时间而额度还有剩：5 小时窗口剩 1 小时，每天剩 4 小时，每周剩 1 天，每月剩 3 天
     func isEnding(_ now: Date = Date()) -> Bool {
         guard let resetsAt, let used = current(now), used < 99.5, !isExpired(now) else { return false }
-        return resetsAt.timeIntervalSince(now) <= (kind == .fiveHour ? 3600 : kind == .weekly ? 86400 : 3 * 86400)
+        return resetsAt.timeIntervalSince(now) <= (kind == .fiveHour ? 3600 : kind == .daily ? 4 * 3600 : kind == .weekly ? 86400 : 3 * 86400)
     }
     /// 滚动窗口用过一次才开始计时；没开始时重置时间一直停在整个窗口之后
     func isNotStarted(_ now: Date = Date()) -> Bool {
         isIdle(now) && !isExpired(now) && (resetsAt.map { $0.timeIntervalSince(now) >= length * 0.98 } ?? true)
     }
-    private var length: TimeInterval { kind == .fiveHour ? 5 * 3600 : kind == .weekly ? 7 * 86400 : 30 * 86400 }
+    private var length: TimeInterval { kind == .fiveHour ? 5 * 3600 : kind == .daily ? 86400 : kind == .weekly ? 7 * 86400 : 30 * 86400 }
 }
 
 /// 一次登录。`home` 是登录所在的目录；nil 表示 CLI 的默认位置。
@@ -111,45 +128,5 @@ func tightest(_ rows: [Row], now: Date = Date()) -> (provider: Provider, window:
 
 /// 窗口名按时长判断，不按服务端的 primary / secondary 判断
 func windowKind(seconds: Double) -> Window.Kind {
-    seconds <= 0 ? .other : seconds <= 6 * 3600 ? .fiveHour : seconds <= 8 * 86400 ? .weekly : .monthly
-}
-
-// MARK: - JSON
-
-typealias JSON = [String: Any]
-
-func json(_ data: Data?) -> JSON? {
-    data.flatMap { try? JSONSerialization.jsonObject(with: $0) as? JSON }
-}
-
-func number(_ value: Any?) -> Double? {
-    (value as? NSNumber)?.doubleValue ?? (value as? String).flatMap(Double.init)
-}
-
-private let iso: ISO8601DateFormatter = {
-    let formatter = ISO8601DateFormatter()
-    formatter.formatOptions = [.withInternetDateTime]
-    return formatter
-}()
-
-/// ISO 8601，小数秒位数不限
-func isoDate(_ value: Any?) -> Date? {
-    guard var text = value as? String else { return nil }
-    if let dot = text.firstIndex(of: "."), let end = text[dot...].firstIndex(where: { "Z+-".contains($0) }) {
-        text.removeSubrange(dot..<end)
-    }
-    return iso.date(from: text)
-}
-
-func epochDate(_ value: Any?) -> Date? {
-    number(value).map { Date(timeIntervalSince1970: $0) }
-}
-
-/// JWT 的声明部分。只用来识别账户，不校验签名。
-func jwtClaims(_ token: String) -> JSON? {
-    let parts = token.split(separator: ".")
-    guard parts.count == 3 else { return nil }
-    var body = parts[1].replacingOccurrences(of: "-", with: "+").replacingOccurrences(of: "_", with: "/")
-    while body.count % 4 != 0 { body += "=" }
-    return json(Data(base64Encoded: body))
+    seconds <= 0 ? .other : seconds <= 6 * 3600 ? .fiveHour : seconds <= 36 * 3600 ? .daily : seconds <= 8 * 86400 ? .weekly : .monthly
 }

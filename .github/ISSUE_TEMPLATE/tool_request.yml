@@ -1,0 +1,23 @@
+name: Tool request
+description: Ask for support for another AI coding tool
+labels: [enhancement]
+body:
+  - type: input
+    id: tool
+    attributes:
+      label: Tool and link
+    validations:
+      required: true
+  - type: textarea
+    id: source
+    attributes:
+      label: Where can you see the quota today?
+      description: A CLI command, a file on disk or an API works best. QuotaBar doesn't read browser cookies.
+    validations:
+      required: true
+  - type: checkboxes
+    id: help
+    attributes:
+      label: Can you help?
+      options:
+        - label: I have a subscription and can test it

@@ -1,24 +1,10 @@
 import Foundation
 
-/// 文件修改时间；比 FileManager 快得多，适合大目录
-func modified(_ path: String) -> Date? {
-    var info = stat()
-    guard stat(path, &info) == 0 else { return nil }
-    return Date(timeIntervalSince1970: Double(info.st_mtimespec.tv_sec) + Double(info.st_mtimespec.tv_nsec) / 1e9)
-}
-
-/// 解析符号链接；FSEvents 返回的是解析后的路径。
-/// 不用 resolvingSymlinksInPath：它会去掉 /private 前缀，与 FSEvents 的路径对不上。
-func resolved(_ path: String) -> String {
-    guard let real = realpath(path, nil) else { return path }
-    defer { free(real) }
-    return String(cString: real)
-}
-
+/// 运行官方 CLI
 enum Tool {
     /// 查找官方 CLI；从访达启动时没有用户的 PATH
     static func find(_ name: String) -> String? {
-        [Paths.home + "/.local/bin/", "/opt/homebrew/bin/", "/usr/local/bin/", "/usr/bin/"]
+        ([".local", ".grok", ".amp"].map { Paths.home + "/\($0)/bin/" } + ["/opt/homebrew/bin/", "/usr/local/bin/", "/usr/bin/"])
             .map { $0 + name }.first { FileManager.default.isExecutableFile(atPath: $0) }
     }
 
@@ -68,44 +54,5 @@ enum Tool {
         }
         process.waitUntilExit()
         return (process.terminationStatus, data)
-    }
-}
-
-enum HTTP {
-    struct Response { var status: Int; var body: Data?; var retryAfter: TimeInterval? }
-
-    /// 同步请求，只能在后台队列调用。不留 cookie 和缓存，也不跟随重定向，以免把凭证带到别的域名。
-    static func send(_ url: String, method: String = "GET", headers: [String: String], body: Data? = nil) -> Response {
-        final class NoRedirect: NSObject, URLSessionTaskDelegate {
-            func urlSession(_ session: URLSession, task: URLSessionTask, willPerformHTTPRedirection response: HTTPURLResponse,
-                            newRequest request: URLRequest, completionHandler: @escaping (URLRequest?) -> Void) { completionHandler(nil) }
-        }
-        var request = URLRequest(url: URL(string: url)!, timeoutInterval: 15)
-        request.httpMethod = method
-        request.httpBody = body
-        request.httpShouldHandleCookies = false
-        headers.forEach { request.setValue($1, forHTTPHeaderField: $0) }
-
-        let session = URLSession(configuration: .ephemeral, delegate: NoRedirect(), delegateQueue: nil)
-        let done = DispatchSemaphore(value: 0)
-        var result = Response(status: -1)
-        session.dataTask(with: request) { data, response, _ in
-            if let http = response as? HTTPURLResponse {
-                result = Response(status: http.statusCode, body: data, retryAfter: number(http.value(forHTTPHeaderField: "Retry-After")))
-            }
-            done.signal()
-        }.resume()
-        done.wait()
-        session.finishTasksAndInvalidate()
-        return result
-    }
-
-    static func failure(_ response: Response) -> FetchResult {
-        switch response.status {
-        case -1: .failed(.offline)
-        case 401, 403: .failed(.signedOut)
-        case 429: .failed(.tooFrequent, retryAfter: response.retryAfter ?? 900)
-        default: .failed(.status(response.status))
-        }
     }
 }

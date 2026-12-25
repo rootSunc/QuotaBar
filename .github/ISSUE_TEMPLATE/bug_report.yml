@@ -1,0 +1,33 @@
+name: Bug report
+description: Something is broken, or a number is wrong
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: 中文或英文都可以。Please remove emails, tokens and account IDs from anything you paste.
+  - type: input
+    id: tool
+    attributes:
+      label: Tool
+      description: Which AI tool is affected, and which plan are you on?
+      placeholder: Kiro, Pro plan
+  - type: textarea
+    id: problem
+    attributes:
+      label: What happened?
+      description: If a number is wrong, tell us what QuotaBar shows and what the tool itself shows.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: QuotaBar and macOS versions
+      placeholder: QuotaBar 0.3.0, macOS 15.2
+    validations:
+      required: true
+  - type: textarea
+    id: output
+    attributes:
+      label: Diagnostic output (optional)
+      description: "Run `/Applications/QuotaBar.app/Contents/MacOS/QuotaBar --once`. Account names are masked, but check the output before posting."
+      render: text

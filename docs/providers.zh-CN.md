@@ -1,0 +1,45 @@
+# 支持的工具
+
+[English](providers.md) | **简体中文**
+
+QuotaBar 使用官方工具已经保存的登录。它不读取浏览器 cookie，也不会发送提示词或消耗你的额度。
+
+🧪 表示根据公开资料编写，用示例数据测试过，还没有用真实订阅核对。欢迎[告诉我们数字对不对](https://github.com/rootSunc/QuotaBar/issues)。
+
+| 工具 | 额度 | 登录 | 数据来源 | 多账户 |
+|---|---|---|---|---|
+| Claude | 5 小时、每周 | `claude` | 可选的 Claude Code 插件，或 `claude -p /usage` | 支持 |
+| Codex | 你的套餐包含的窗口 | `codex` | 本机会话日志，或 `codex app-server` | 支持 |
+| Cursor | 每周、每月 | `cursor-agent` | `cursor.com` | 支持 |
+| Antigravity | Gemini 和 Claude/GPT 各自的 5 小时、每周 | `agy` | `agy usage` | 支持 |
+| GitHub Copilot | 每月 | `gh` | `api.github.com` | 支持 |
+| Windsurf 🧪 | 每天和每周，或每月 | Windsurf 应用 | 本机缓存，不联网 | 不支持 |
+| Kiro 🧪 | 每月 credits | `kiro-cli` | AWS（`GetUsageLimits`） | 不支持 |
+| Amp 🧪 | Amp Free 每天，或每月套餐 | `amp` | `amp usage` | 不支持 |
+| Grok 🧪 | 套餐的计费周期 | `grok` | `cli-chat-proxy.grok.com`，或 `grok usage` | 不支持 |
+| Kimi Code 🧪 | 5 小时、每周、每月 | `kimi`，或 OpenCode 里的密钥 | `api.kimi.com` | 不支持 |
+| GLM Coding Plan 🧪 | 5 小时、每周、MCP | OpenCode 或 Claude Code 里的密钥 | `api.z.ai` 或 `open.bigmodel.cn` | 显示找到的每个密钥 |
+| OpenCode Go 🧪 | 5 小时、每周、每月 | `opencode` | `opencode.ai` | 不支持 |
+
+## 多久更新一次
+
+- 装了插件的 **Claude**，以及 **Codex**：使用后几秒内更新。
+- **Cursor** 和 **Antigravity**：使用后 1–2 分钟更新。
+- 其他工具：每 15–30 分钟更新。
+- 当前没在使用的账户：每 6 小时更新。
+- 点 ↻ 可以立即全部更新。
+
+## 需要知道的
+
+- **Claude**：在菜单里选“连接 Claude Code 实时数据…”可安装插件，它只把已用百分比和重置时间写到本机。不装的话，Claude 只能不定时更新。
+- **Cursor** 同时只能登录一个账户。添加新账户时，QuotaBar 会把之前的 access token 存进 macOS 钥匙串。
+- **Windsurf** 只在运行时更新缓存，打开它才有新数据。
+- **Kimi Code** 的登录约 15 分钟过期。QuotaBar 不会代为续期，以免让你的 CLI 掉线；打开 Kimi Code 就会更新。
+- **GLM**：只有当 `ANTHROPIC_BASE_URL` 指向 GLM 官方地址时，才会读取 Claude Code 设置里的密钥。
+
+## 不支持的
+
+- **Gemini CLI**：Google 已对个人账户停用，请改用 Antigravity。
+- **Devin**：只能通过浏览器或桌面版的会话查询额度。
+- **Droid、Warp**：需要另外创建 API key。
+- **Augment**：可以通过 `auggie account status` 实现，还没有做，欢迎贡献。

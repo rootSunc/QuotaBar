@@ -1,59 +1,5 @@
 import AppKit
 
-func tint(_ used: Double) -> NSColor { used >= 95 ? .systemRed : used >= 80 ? .systemOrange : .controlAccentColor }
-
-func countdown(_ date: Date, now: Date = Date()) -> String {
-    let minutes = Int(date.timeIntervalSince(now) / 60)
-    if minutes <= 0 { return L("Reset", "已重置") }
-    if minutes >= 1440 { return L("\(minutes / 1440)d \(minutes % 1440 / 60)h", "\(minutes / 1440) 天 \(minutes % 1440 / 60) 时") }
-    return minutes >= 60 ? L("\(minutes / 60)h \(minutes % 60)m", "\(minutes / 60) 时 \(minutes % 60) 分") : L("\(minutes)m", "\(minutes) 分")
-}
-
-func ago(_ date: Date, now: Date = Date()) -> String {
-    let minutes = Int(now.timeIntervalSince(date) / 60)
-    if minutes < 1 { return L("just now", "刚刚") }
-    return minutes < 60 ? L("\(minutes)m ago", "\(minutes) 分钟前") : minutes < 1440 ? L("\(minutes / 60)h ago", "\(minutes / 60) 小时前") : L("\(minutes / 1440)d ago", "\(minutes / 1440) 天前")
-}
-
-/// 一个产品折叠时显示的内容
-struct Summary {
-    enum Kind { case ending, idle, problem, high }
-    struct Tag { var kind: Kind; var text: String }
-    /// 右侧的大数字：优先取参与菜单栏的账户里最紧张的窗口
-    var headline: (window: Window, used: Double)?
-    var tags: [Tag] = []
-
-    init(_ rows: [Row], now: Date = Date()) {
-        func highest(_ rows: [Row]) -> (window: Window, used: Double)? {
-            rows.flatMap { $0.reading?.windows ?? [] }.compactMap { window in window.current(now).map { (window, $0) } }.max { $0.1 < $1.1 }
-        }
-        headline = highest(rows.filter(\.inMenuBar)) ?? highest(rows)
-        let windows = rows.flatMap { $0.reading?.windows ?? [] }
-
-        let high = windows.filter { $0.isHigh(now) && $0 != headline?.window }
-        if !high.isEmpty { tags.append(Tag(kind: .high, text: high.count == 1 ? "\(high[0].label) \(Int(high[0].used!.rounded()))%" : L("\(high.count) low", "\(high.count) 项快用完"))) }
-        let ending = windows.filter { $0.isEnding(now) }.sorted { $0.resetsAt! < $1.resetsAt! }
-        if let first = ending.first {
-            tags.append(Tag(kind: .ending, text: ending.count == 1 ? L("\(first.label): \(countdown(first.resetsAt!, now: now)) left", "\(first.label) 剩 \(countdown(first.resetsAt!, now: now))") : L("\(ending.count) reset soon, first \(countdown(first.resetsAt!, now: now))", "\(ending.count) 项快重置，最早 \(countdown(first.resetsAt!, now: now))")))
-        }
-        let idle = windows.filter { $0.isIdle(now) }
-        if !idle.isEmpty { tags.append(Tag(kind: .idle, text: idle.count == 1 ? "\(idle[0].label) 0%" : L("\(idle.count) at 0%", "\(idle.count) 项 0%"))) }
-        if windows.contains(where: { $0.isExpired(now) }) || rows.contains(where: \.isStale) { tags.append(Tag(kind: .problem, text: L("Needs refresh", "待刷新"))) }
-        else if rows.contains(where: { $0.error != nil }) { tags.append(Tag(kind: .problem, text: L("Check failed", "查询失败"))) }
-    }
-}
-
-extension Summary.Kind {
-    var color: NSColor {
-        switch self {
-        case .ending: .systemPurple
-        case .idle: .systemGreen
-        case .problem: .systemGray
-        case .high: .systemOrange
-        }
-    }
-}
-
 /// 整个面板只有这一个自绘视图
 final class QuotaView: NSView {
     static let width: CGFloat = 360
@@ -224,7 +170,7 @@ final class QuotaView: NSView {
     }
 
     private func draw(_ window: Window, _ row: Row, _ y: CGFloat, _ right: CGFloat) {
-        let x = Self.margin + Self.indent, bar = x + (row.account.provider == .antigravity ? 114 : 52), expired = window.isExpired()
+        let x = Self.margin + Self.indent, bar = x + (row.reading?.windows.contains { $0.group != nil } == true ? 114 : 52), expired = window.isExpired()
         text(window.label, x, y + 2, 11, .regular, .secondaryLabelColor)
         guard let used = window.used else {
             text(window.unlimitedText, bar, y + 2, 11, .regular, .secondaryLabelColor, max: right - bar)
@@ -266,7 +212,8 @@ final class QuotaView: NSView {
         bitmap.size = side.size
         NSGraphicsContext.saveGraphicsState()
         NSGraphicsContext.current = NSGraphicsContext(bitmapImageRep: bitmap)
-        let names: [Provider: [String]] = [.claude: ["Claude"], .codex: ["Codex", "ChatGPT"], .cursor: ["Cursor"], .antigravity: ["Antigravity"]]
+        let names: [Provider: [String]] = [.claude: ["Claude"], .codex: ["Codex", "ChatGPT"], .cursor: ["Cursor"], .antigravity: ["Antigravity"],
+                                           .windsurf: ["Windsurf"], .kiro: ["Kiro"], .grok: ["Grok"], .kimi: ["Kimi"], .openCodeGo: ["OpenCode"]]
         if let app = names[provider]?.map({ "/Applications/\($0).app" }).first(where: { FileManager.default.fileExists(atPath: $0) }) {
             autoreleasepool { NSWorkspace.shared.icon(forFile: app).draw(in: side) }
         } else {

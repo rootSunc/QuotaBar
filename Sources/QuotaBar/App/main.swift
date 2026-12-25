@@ -8,7 +8,7 @@ app.setActivationPolicy(.accessory)
 if arguments.contains("--once") || arguments.contains("--png") {
     Debug.run(arguments)
 } else {
-    let delegate = App()
+    let delegate = AppDelegate()
     app.delegate = delegate
     app.run()
 }

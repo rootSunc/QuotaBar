@@ -1,107 +1,117 @@
 <div align="center">
 
-<img src="docs/icon.png" width="112" alt="QuotaBar 图标">
+<img src="docs/images/icon.png" width="96" alt="">
 
 # QuotaBar
 
-**哪个 AI 编程额度快用完了，哪个快要白白浪费了，看一眼就知道。**
+**所有 AI 编程额度，都在 macOS 菜单栏里。**<br>
+哪个快用完了，哪个快浪费了，一眼看清。
 
-Claude · Codex · Cursor · Antigravity · Copilot，所有账户，都在一个 macOS 菜单栏图标里。
+[![版本](https://img.shields.io/github/v/release/rootSunc/QuotaBar?style=flat-square&color=ff9429&label=%E7%89%88%E6%9C%AC)](https://github.com/rootSunc/QuotaBar/releases/latest)
+[![CI](https://img.shields.io/github/actions/workflow/status/rootSunc/QuotaBar/ci.yml?branch=main&style=flat-square&label=CI)](https://github.com/rootSunc/QuotaBar/actions/workflows/ci.yml)
+![macOS 14+](https://img.shields.io/badge/macOS-14%2B-1f2430?style=flat-square)
+[![MIT 许可证](https://img.shields.io/badge/%E8%AE%B8%E5%8F%AF%E8%AF%81-MIT-40d16b?style=flat-square)](LICENSE)
+
+**[下载](https://github.com/rootSunc/QuotaBar/releases/latest/download/QuotaBar.dmg)** · [支持的工具](#支持的工具) · [隐私](#隐私) · [参与贡献](CONTRIBUTING.md)
 
 [English](README.md) | **简体中文**
 
-[**⬇ 下载 macOS 版**](https://github.com/rootSunc/QuotaBar/releases/latest/download/QuotaBar.dmg) · macOS 14+ · Apple 芯片和 Intel · 1 MB
-
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/hero-zh-dark.png">
-  <img src="docs/hero-zh-light.png" width="820" alt="QuotaBar 的菜单栏图标、折叠面板和展开面板（示例数据）">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/hero-zh-dark.png">
+  <img src="docs/images/hero-zh-light.png" width="820" alt="QuotaBar 的菜单栏图标和面板（示例数据）：Claude 65%，Codex 85%，Cursor 70%，Antigravity 96%，Copilot 不限量">
 </picture>
 
 </div>
 
-## 为什么做这个
+任务做到一半突然被限流，另一个付了钱的订阅却没用多少就重置了？QuotaBar 把每个订阅的用量和重置时间放在一起，让你知道接下来该用哪个。
 
-你同时订阅了几个 AI 编程工具，它们有的按 5 小时、有的按周、有的按月计算额度，还各自藏在不同的页面里。结果是任务做到一半突然被限流，而另一个订阅的额度没怎么用就重置了。
+## 你会看到
 
-QuotaBar 把它们放在一起，并告诉你该留意哪个：
-
-| | 含义 | 该做什么 |
+| | | |
 |---|---|---|
-| 🟠 **快用完** | 已用 80% 以上（95% 起变红） | 趁没被限流，换个工具或账户 |
-| 🟣 **快重置** | 马上重置，但额度还有剩 | 抓紧用掉 |
-| 🟢 **0%** | 还没用过，或刚刚重置 | 从这里开始用。“未开始”表示用一次才开始计时 |
-| ⚪ **待刷新** | 数据已旧 | 点 ↻ |
+| 🟠 | **快用完** | 已用 80% 以上，到 95% 变红。 |
+| 🟣 | **快重置** | 额度还有剩，但时间不多了，抓紧用。 |
+| 🟢 | **0%** | 没用过，或刚重置。“未开始”表示用一次才开始计时。 |
+| 🔵 | **蓝点** | QuotaBar 有新版本可以下载。 |
 
-## 特点
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/accounts-zh-dark.png">
+  <img align="right" src="docs/images/accounts-zh-light.png" width="400" alt="展开 Claude 后，同时显示工作和个人账户">
+</picture>
 
-- **看一眼就够**：每个产品一根竖条，旁边写着最紧张的产品和百分比。
-- **多账户**：工作和个人账户并排显示，各自保存在独立目录。
-- **不用配置**：自动找到你已经登录的官方 CLI。
-- **Claude 实时数据**：可选安装 Claude Code 插件，发消息后约 1 秒更新。
-- **小巧**：原生 Swift + AppKit，零依赖，不开面板时约占 15 MB 内存。
-- **保护隐私**：没有遥测，没有服务器，也不用注册。
-- **English 和简体中文**：随时在菜单里切换。
+## 为什么用 QuotaBar
+
+- **看一眼就够**：每个工具一根竖条，旁边写着最紧张的那个。
+- **工作和个人账户放在一起**：点一下工具，就能看到它的所有账户。
+- **不用设置**：自动找到你已经登录的工具。
+- **不读浏览器 cookie**：只用官方工具自己的登录、命令和文件。
+- **小巧原生**：下载约 1 MB，内存约 15 MB，没有第三方依赖。
+- **English 和简体中文**：在菜单里切换。
+
+<br clear="right">
 
 ## 安装
 
-1. [下载 QuotaBar.dmg](https://github.com/rootSunc/QuotaBar/releases/latest/download/QuotaBar.dmg)，把 QuotaBar 拖到“应用程序”。
-2. 打开它。App 还没有经过 Apple 公证，所以首次打开会被 macOS 拦下。请到 **系统设置 → 隐私与安全性**，点 **仍要打开**。
+1. **[下载 QuotaBar.dmg](https://github.com/rootSunc/QuotaBar/releases/latest/download/QuotaBar.dmg)**，把 QuotaBar 拖到“应用程序”。支持 macOS 14 及以上，Apple 芯片和 Intel 都可以。
+2. 打开 QuotaBar。它还没有经过 Apple 公证，所以首次打开会被 macOS 拦下。
+3. 到 **系统设置 → 隐私与安全性**，点 **仍要打开**。
 
-界面默认是英文。右键菜单栏图标，选 **Language / 语言 → 简体中文** 即可切换。
+界面默认是英文：右键菜单栏图标，选 **Language / 语言 → 简体中文**。
 
-首次从“应用程序”运行时会自动开启**登录时启动**，可以在菜单里关闭。
+左键点图标打开面板，右键管理账户和设置。QuotaBar 默认登录时启动，可以在菜单里关闭。
 
 <details>
-<summary>从源码编译</summary>
+<summary><b>从源码编译</b></summary>
 
-需要 Xcode。
+<br>
+
+需要 Xcode 16 或以上版本。
 
 ```sh
 git clone https://github.com/rootSunc/QuotaBar.git
 cd QuotaBar
-./build.sh
-cp -R dist/QuotaBar.app /Applications/
+make install
 open /Applications/QuotaBar.app
 ```
 
-`./build.sh dmg` 生成通用架构的安装包，`swift test` 运行测试。
-
 </details>
-
-## 使用
-
-- **左键**点菜单栏图标打开面板，再点产品查看它的所有账户。
-- **右键**点图标，或点面板上的 **•••**，可以管理账户、切换语言和更改其他设置。
-- 绿点表示 CLI 当前使用的账户。默认只有它参与菜单栏显示。
 
 ## 支持的工具
 
-| 工具 | 显示的额度 | 使用的登录 |
-|---|---|---|
-| Claude | 5 小时、每周 | `claude` |
-| Codex | 你的套餐包含的窗口 | `codex` |
-| Cursor | 每周、每月 | `cursor-agent` |
-| Antigravity | Gemini 和 Claude/GPT 各自的 5 小时、每周 | `agy` |
-| GitHub Copilot | 每月 | `gh` |
+| 工具 | 5 小时 | 每天 | 每周 | 每月 | 多账户 |
+|---|:-:|:-:|:-:|:-:|:-:|
+| **Claude** | ● | | ● | | ✓ |
+| **Codex** | ● | | ● | | ✓ |
+| **Cursor** | | | ● | ● | ✓ |
+| **Antigravity** | ● | | ● | | ✓ |
+| **GitHub Copilot** | | | | ● | ✓ |
+| **Windsurf** 🧪 | | ● | ● | ● | |
+| **Kiro** 🧪 | | | | ● | |
+| **Amp** 🧪 | | ● | | ● | |
+| **Grok** 🧪 | | | ● | ● | |
+| **Kimi Code** 🧪 | ● | | ● | ● | |
+| **GLM Coding Plan** 🧪 | ● | | ● | ● | ✓ |
+| **OpenCode Go** 🧪 | ● | | ● | ● | |
 
-只需要装你用的那几个。
+具体显示哪些额度，取决于你的套餐。[查看每个数字从哪里来](docs/providers.zh-CN.md)。
+
+🧪 还没有用真实订阅核对。如果你在用，欢迎[告诉我们数字对不对](https://github.com/rootSunc/QuotaBar/issues)。
 
 ## 隐私
 
-QuotaBar 直接使用官方 CLI 已有的登录，不接触你的密码。
-
-- token 只发给它所属的服务。
-- 磁盘上只保存百分比、重置时间、套餐名，以及账户 ID 和名称。
-- 添加第二个 Cursor 账户时，之前的 Cursor access token 会存进 macOS 钥匙串，因为 Cursor 同时只能登录一个账户。
-
-其中一些服务没有公开的额度接口，对方改动后可能暂时失效，但不影响其他服务。如果遇到，请[提交 issue](https://github.com/rootSunc/QuotaBar/issues)。
+- **没有遥测，没有 QuotaBar 服务器，不用注册。**
+- token 只发给它所属的服务，QuotaBar 不接触你的密码。
+- 只保存百分比、重置时间、套餐名，以及账户 ID 和名称。添加第二个 Cursor 账户时，之前的 token 会存进 macOS 钥匙串。
+- 每 6 小时向 GitHub 查询一次最新版本，可以在菜单里关闭。
 
 ## 参与贡献
 
-欢迎提交 issue 和 PR。每个服务只是 [`Sources/QuotaBar/Providers`](Sources/QuotaBar/Providers) 里的一个小文件，很适合从添加一个新工具开始。刷新和多账户的原理见 [DESIGN.md](DESIGN.md)。
+每个工具只是一个小文件，很适合作为第一次贡献。先看 [CONTRIBUTING.md](CONTRIBUTING.md)，或者[请求支持新工具](https://github.com/rootSunc/QuotaBar/issues/new?template=tool_request.yml)。中文、英文都可以。
 
 如果 QuotaBar 帮你躲过了一次突然限流，点个 ⭐ 能让更多人看到它。
 
-## 许可证
+## 致谢与许可证
 
-[MIT](LICENSE)。QuotaBar 是独立项目，与 Anthropic、OpenAI、Cursor、Google、GitHub 没有关联，也未获其认可。产品名称和图标归各自所有者所有。
+感谢 [CodexBar](https://github.com/steipete/CodexBar)，它的文档帮我们弄清了新增工具的额度获取方式。
+
+[MIT](LICENSE) © rootSunc。QuotaBar 与所支持工具背后的公司没有关联。产品名称和图标归各自所有者所有。
