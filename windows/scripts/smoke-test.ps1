@@ -10,7 +10,7 @@ $run = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run'
 $version = (Get-Content "$PSScriptRoot\..\..\VERSION").Trim()
 
 function Check([bool]$ok, [string]$what) { if (!$ok) { throw "FAILED: $what" }; Write-Host "ok  $what" }
-function Install { $p = Start-Process $setup '/S' -Wait -PassThru; Check ($p.ExitCode -eq 0) 'installer exits cleanly' }
+function Install { $p = Start-Process $setup '/S' -Wait -PassThru; Check ($p.ExitCode -eq 0) "installer exits cleanly ($($p.ExitCode))" }
 function Running { @(Get-Process QuotaBar -ErrorAction SilentlyContinue) }
 
 Install

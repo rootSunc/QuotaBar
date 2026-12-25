@@ -37,11 +37,13 @@ LangString NeedsWindows ${LANG_SIMPCHINESE} "QuotaBar 需要 64 位的 Windows 1
 LangString StillRunning ${LANG_ENGLISH} "Couldn't replace the installed files. Quit QuotaBar and try again."
 LangString StillRunning ${LANG_SIMPCHINESE} "无法替换已安装的文件。请先退出 QuotaBar 再试。"
 
-; 只结束当前用户从安装目录运行的 QuotaBar
+; 只结束从安装目录运行的 QuotaBar，并等它退出
+; 安装程序是 32 位的，必须经 Sysnative 调用 64 位 PowerShell，否则读不到 64 位进程的路径
+; 路径用环境变量传，用户名里有引号也不会出错
 !macro StopApp
-  nsExec::Exec `powershell.exe -NoProfile -NonInteractive -Command "Get-Process QuotaBar -ErrorAction SilentlyContinue | Where-Object { $$_.Path -eq '$INSTDIR\QuotaBar.exe' } | Stop-Process -Force"`
+  System::Call 'kernel32::SetEnvironmentVariableW(w "QUOTABAR_EXE", w "$INSTDIR\QuotaBar.exe")'
+  nsExec::Exec `"$WINDIR\Sysnative\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -NonInteractive -Command "Get-Process QuotaBar -ErrorAction SilentlyContinue | Where-Object { $$_.Path -eq $$env:QUOTABAR_EXE } | ForEach-Object { $$_.Kill(); [void]$$_.WaitForExit(5000) }"`
   Pop $0
-  Sleep 500
 !macroend
 
 Function .onInit
@@ -56,12 +58,14 @@ Section
   !insertmacro StopApp
   ; 旧文件先清掉，免得留下新版不再需要的库
   ${If} ${FileExists} "$INSTDIR\uninstall.exe"
-    RMDir /r "$INSTDIR"
+    ; 先试主程序：还被占用就停下，不动其他文件
+    Delete "$INSTDIR\QuotaBar.exe"
     ${If} ${FileExists} "$INSTDIR\QuotaBar.exe"
       MessageBox MB_ICONSTOP|MB_OK "$(StillRunning)" /SD IDOK
       SetErrorLevel 2
       Abort
     ${EndIf}
+    RMDir /r "$INSTDIR"
   ${EndIf}
   SetOutPath "$INSTDIR"
   File /r "${SOURCE}\*"
