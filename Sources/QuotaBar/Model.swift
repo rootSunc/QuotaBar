@@ -26,10 +26,25 @@ enum Provider: String, CaseIterable, Codable {
 
 /// 一个额度窗口。`used` 为已用百分比，nil 表示不限量或没有百分比。
 struct Window: Codable, Equatable {
-    var label: String
+    enum Kind: String, Codable { case fiveHour, weekly, monthly, other }
+    var kind: Kind
+    /// 同一账户有多组额度时的组名，如 Gemini
+    var group: String?
     var used: Double?
     var resetsAt: Date?
-    var note: String?
+    /// 不限量时已用的 credits
+    var credits: Double?
+
+    var label: String {
+        let name = switch kind {
+        case .fiveHour: L("5-hour", "5 小时")
+        case .weekly: L("Weekly", "每周")
+        case .monthly: L("Monthly", "每月")
+        case .other: L("Quota", "额度")
+        }
+        return [group, name].compactMap { $0 }.joined(separator: " ")
+    }
+    var unlimitedText: String { L("Unlimited", "不限量") + (credits.map { L(" · \(Int($0)) credits used", " · 已用 \(Int($0)) credits") } ?? "") }
 
     func isExpired(_ now: Date = Date()) -> Bool { resetsAt.map { $0 <= now } ?? false }
 
@@ -41,13 +56,13 @@ struct Window: Codable, Equatable {
     /// 快到重置时间而额度还有剩：5 小时窗口剩 1 小时，每周剩 1 天，每月剩 3 天
     func isEnding(_ now: Date = Date()) -> Bool {
         guard let resetsAt, let used = current(now), used < 99.5, !isExpired(now) else { return false }
-        return resetsAt.timeIntervalSince(now) <= (length <= 6 * 3600 ? 3600 : length <= 8 * 86400 ? 86400 : 3 * 86400)
+        return resetsAt.timeIntervalSince(now) <= (kind == .fiveHour ? 3600 : kind == .weekly ? 86400 : 3 * 86400)
     }
     /// 滚动窗口用过一次才开始计时；没开始时重置时间一直停在整个窗口之后
     func isNotStarted(_ now: Date = Date()) -> Bool {
         isIdle(now) && !isExpired(now) && (resetsAt.map { $0.timeIntervalSince(now) >= length * 0.98 } ?? true)
     }
-    private var length: TimeInterval { label.hasSuffix("小时") ? 5 * 3600 : label.hasSuffix("每周") ? 7 * 86400 : 30 * 86400 }
+    private var length: TimeInterval { kind == .fiveHour ? 5 * 3600 : kind == .weekly ? 7 * 86400 : 30 * 86400 }
 }
 
 /// 一次登录。`home` 是登录所在的目录；nil 表示 CLI 的默认位置。
@@ -69,7 +84,7 @@ struct Reading: Codable, Equatable {
 
 enum FetchResult {
     case ok(Reading)
-    case failed(String, retryAfter: TimeInterval? = nil)
+    case failed(Failure, retryAfter: TimeInterval? = nil)
 }
 
 /// 界面上的一个账户
@@ -78,7 +93,7 @@ struct Row: Equatable {
     var name: String
     var inMenuBar: Bool
     var reading: Reading?
-    var error: String?
+    var error: Failure?
     /// 数据已旧到可能不准
     var isStale = false
 }
@@ -95,8 +110,8 @@ func tightest(_ rows: [Row], now: Date = Date()) -> (provider: Provider, window:
 }
 
 /// 窗口名按时长判断，不按服务端的 primary / secondary 判断
-func windowLabel(seconds: Double) -> String {
-    seconds <= 0 ? "额度" : seconds <= 6 * 3600 ? "5 小时" : seconds <= 8 * 86400 ? "每周" : "每月"
+func windowKind(seconds: Double) -> Window.Kind {
+    seconds <= 0 ? .other : seconds <= 6 * 3600 ? .fiveHour : seconds <= 8 * 86400 ? .weekly : .monthly
 }
 
 // MARK: - JSON

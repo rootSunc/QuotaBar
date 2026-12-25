@@ -53,13 +53,13 @@ final class CursorSource: Source {
 
     func remote(_ account: Account) -> FetchResult {
         guard let token = lock.withLock({ tokens[account.id] }),
-              let user = account.id.addingPercentEncoding(withAllowedCharacters: .alphanumerics) else { return .failed("请重新登录") }
+              let user = account.id.addingPercentEncoding(withAllowedCharacters: .alphanumerics) else { return .failed(.signedOut) }
         let headers = ["Cookie": "WorkosCursorSessionToken=\(user)%3A%3A\(token)", "Origin": "https://cursor.com", "Content-Type": "application/json"]
         let period = HTTP.send("https://cursor.com/api/dashboard/get-current-period-usage", method: "POST", headers: headers, body: Data("{}".utf8))
         guard period.status == 200 else { return HTTP.failure(period) }
         let summary = HTTP.send("https://cursor.com/api/usage-summary", headers: headers)
         guard summary.status == 200 else { return HTTP.failure(summary) }
-        guard let reading = Self.parse(period: json(period.body), summary: json(summary.body), at: Date()) else { return .failed("返回格式有变化") }
+        guard let reading = Self.parse(period: json(period.body), summary: json(summary.body), at: Date()) else { return .failed(.badFormat) }
         return .ok(reading)
     }
 
@@ -68,10 +68,10 @@ final class CursorSource: Source {
         var windows: [Window] = []
         if let start = number(period?["billingCycleStart"]), let end = number(period?["billingCycleEnd"]),
            let used = number((period?["planUsage"] as? JSON)?["totalPercentUsed"]) {
-            windows.append(Window(label: windowLabel(seconds: (end - start) / 1000), used: used, resetsAt: Date(timeIntervalSince1970: end / 1000)))
+            windows.append(Window(kind: windowKind(seconds: (end - start) / 1000), used: used, resetsAt: Date(timeIntervalSince1970: end / 1000)))
         }
         if let used = number(((summary?["individualUsage"] as? JSON)?["plan"] as? JSON)?["totalPercentUsed"]) {
-            let monthly = Window(label: "每月", used: used, resetsAt: isoDate(summary?["billingCycleEnd"]))
+            let monthly = Window(kind: .monthly, used: used, resetsAt: isoDate(summary?["billingCycleEnd"]))
             if windows.first?.label != monthly.label { windows.append(monthly) }
         }
         return windows.isEmpty ? nil : Reading(windows: windows, at: at, plan: (summary?["membershipType"] as? String)?.capitalized)

@@ -50,6 +50,6 @@ struct StatusImage: Equatable {
     }
 
     var description: String {
-        bars.isEmpty ? "AI 额度：暂无数据" : "已用额度：" + bars.map { "\($0.provider.name) \($0.used)%" }.joined(separator: "，")
+        bars.isEmpty ? L("QuotaBar: no data yet", "QuotaBar：暂无数据") : L("Used: ", "已用额度：") + bars.map { "\($0.provider.name) \($0.used)%" }.joined(separator: L(", ", "，"))
     }
 }

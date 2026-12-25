@@ -80,14 +80,14 @@ struct CodexSource: Source {
         let windows = ["primary", "secondary"].compactMap { limits[$0] as? JSON }.compactMap { item -> Window? in
             guard let used = number(item["used_percent"] ?? item["usedPercent"]) else { return nil }
             let minutes = number(item["window_minutes"] ?? item["windowDurationMins"]) ?? 0
-            return Window(label: windowLabel(seconds: minutes * 60), used: used, resetsAt: epochDate(item["resets_at"] ?? item["resetsAt"]))
+            return Window(kind: windowKind(seconds: minutes * 60), used: used, resetsAt: epochDate(item["resets_at"] ?? item["resetsAt"]))
         }
         let plan = (limits["plan_type"] ?? limits["planType"]) as? String
         return windows.isEmpty ? nil : Reading(windows: windows, at: at, plan: plan?.capitalized)
     }
 
     func remote(_ account: Account) -> FetchResult {
-        guard let codex = Tool.find("codex") else { return .failed("未找到 codex 命令") }
+        guard let codex = Tool.find("codex") else { return .failed(.missingTool("codex")) }
         let input = """
         {"id":1,"method":"initialize","params":{"clientInfo":{"name":"quota-reader","version":"1"}}}
         {"method":"initialized"}
@@ -100,9 +100,9 @@ struct CodexSource: Source {
             answer = data.split(separator: 10).lazy.compactMap { json(Data($0)) }.first { number($0["id"]) == 2 }
             return answer != nil
         }
-        guard let answer else { return .failed("查询超时") }
+        guard let answer else { return .failed(.timeout) }
         guard let limits = (answer["result"] as? JSON)?["rateLimits"] as? JSON, let reading = Self.parse(limits, at: Date()) else {
-            return .failed("查询失败，可能需要重新登录")
+            return .failed(.queryFailed)
         }
         return .ok(reading)
     }

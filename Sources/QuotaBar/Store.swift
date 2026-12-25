@@ -30,6 +30,8 @@ struct Settings: Codable {
     var seen: [String: Seen] = [:]
     /// 已经默认开启过登录时启动。之后以用户的选择为准。必须可选，否则旧设置无法解码
     var loginItemSet: Bool?
+    /// 界面语言；nil 为默认的英文
+    var language: Language?
 
     private static let path = Paths.support + "/settings.json"
     static func load() -> Settings {

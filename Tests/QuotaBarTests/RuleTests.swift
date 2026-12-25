@@ -2,6 +2,8 @@ import XCTest
 @testable import QuotaBar
 
 final class RuleTests: XCTestCase {
+    override func setUp() { Language.current = .zh }
+
     private let now = Date(timeIntervalSince1970: 1_798_000_000)
 
     private func row(_ provider: Provider, _ windows: [Window], inMenuBar: Bool = true) -> Row {
@@ -11,10 +13,10 @@ final class RuleTests: XCTestCase {
     func testTightestSkipsIdleUnlimitedAndExpired() {
         let later = now.addingTimeInterval(60)
         let rows = [
-            row(.claude, [Window(label: "5 小时", used: 40, resetsAt: later), Window(label: "每周", used: 65)]),
-            row(.codex, [Window(label: "每周", used: 100, resetsAt: now)]),
-            row(.cursor, [Window(label: "每周", used: 99, resetsAt: later)], inMenuBar: false),
-            row(.copilot, [Window(label: "每月", used: nil)]),
+            row(.claude, [Window(kind: .fiveHour, used: 40, resetsAt: later), Window(kind: .weekly, used: 65)]),
+            row(.codex, [Window(kind: .weekly, used: 100, resetsAt: now)]),
+            row(.cursor, [Window(kind: .weekly, used: 99, resetsAt: later)], inMenuBar: false),
+            row(.copilot, [Window(kind: .monthly, used: nil)]),
         ]
         XCTAssertEqual(tightest(rows, now: now)?.provider, .claude)
         XCTAssertEqual(tightest(rows, now: now)?.used, 65)
@@ -22,31 +24,31 @@ final class RuleTests: XCTestCase {
     }
 
     func testWindowStates() {
-        func window(_ label: String, _ used: Double?, _ hours: Double?) -> Window { Window(label: label, used: used, resetsAt: hours.map { now.addingTimeInterval($0 * 3600) }) }
-        XCTAssertTrue(window("5 小时", 60, 0.9).isEnding(now))
-        XCTAssertFalse(window("5 小时", 60, 1.1).isEnding(now))
-        XCTAssertTrue(window("Gemini 每周", 60, 23).isEnding(now))
-        XCTAssertFalse(window("每周", 60, 25).isEnding(now))
-        XCTAssertTrue(window("每月", 0, 71).isEnding(now))
-        XCTAssertFalse(window("5 小时", 100, 0.5).isEnding(now), "已用完，没有剩余可提醒")
-        XCTAssertFalse(window("5 小时", 60, -1).isEnding(now))
+        func window(_ kind: Window.Kind, _ used: Double?, _ hours: Double?) -> Window { Window(kind: kind, used: used, resetsAt: hours.map { now.addingTimeInterval($0 * 3600) }) }
+        XCTAssertTrue(window(.fiveHour, 60, 0.9).isEnding(now))
+        XCTAssertFalse(window(.fiveHour, 60, 1.1).isEnding(now))
+        XCTAssertTrue(window(.weekly, 60, 23).isEnding(now))
+        XCTAssertFalse(window(.weekly, 60, 25).isEnding(now))
+        XCTAssertTrue(window(.monthly, 0, 71).isEnding(now))
+        XCTAssertFalse(window(.fiveHour, 100, 0.5).isEnding(now), "已用完，没有剩余可提醒")
+        XCTAssertFalse(window(.fiveHour, 60, -1).isEnding(now))
 
-        XCTAssertTrue(window("5 小时", 60, -1).isIdle(now), "过了重置时间按 0% 算")
-        XCTAssertFalse(window("每月", nil, 5).isIdle(now), "不限量不是 0%")
-        XCTAssertFalse(window("每周", 95, -1).isHigh(now))
-        XCTAssertTrue(window("5 小时", 0, 5).isNotStarted(now))
-        XCTAssertTrue(window("5 小时", 0, nil).isNotStarted(now))
-        XCTAssertFalse(window("5 小时", 0, 3).isNotStarted(now))
-        XCTAssertFalse(window("5 小时", 0, -1).isNotStarted(now))
+        XCTAssertTrue(window(.fiveHour, 60, -1).isIdle(now), "过了重置时间按 0% 算")
+        XCTAssertFalse(window(.monthly, nil, 5).isIdle(now), "不限量不是 0%")
+        XCTAssertFalse(window(.weekly, 95, -1).isHigh(now))
+        XCTAssertTrue(window(.fiveHour, 0, 5).isNotStarted(now))
+        XCTAssertTrue(window(.fiveHour, 0, nil).isNotStarted(now))
+        XCTAssertFalse(window(.fiveHour, 0, 3).isNotStarted(now))
+        XCTAssertFalse(window(.fiveHour, 0, -1).isNotStarted(now))
     }
 
     func testSummaryAndStatusImage() {
         let soon = now.addingTimeInterval(1800), later = now.addingTimeInterval(4 * 86400)
         let rows = [
-            row(.claude, [Window(label: "5 小时", used: 30, resetsAt: soon), Window(label: "每周", used: 0, resetsAt: later)]),
-            row(.claude, [Window(label: "每周", used: 90, resetsAt: later)], inMenuBar: false),
-            row(.cursor, [Window(label: "每周", used: 70, resetsAt: now)]),
-            row(.copilot, [Window(label: "每月", used: nil)]),
+            row(.claude, [Window(kind: .fiveHour, used: 30, resetsAt: soon), Window(kind: .weekly, used: 0, resetsAt: later)]),
+            row(.claude, [Window(kind: .weekly, used: 90, resetsAt: later)], inMenuBar: false),
+            row(.cursor, [Window(kind: .weekly, used: 70, resetsAt: now)]),
+            row(.copilot, [Window(kind: .monthly, used: nil)]),
         ]
         let claude = Summary(Array(rows[0...1]), now: now)
         XCTAssertEqual(claude.headline?.used, 30, "大数字优先看当前账户")
@@ -61,7 +63,7 @@ final class RuleTests: XCTestCase {
 
     func testClickTogglesProduct() {
         let view = QuotaView()
-        view.rows = [row(.claude, [Window(label: "每周", used: 10)]), row(.codex, [Window(label: "每周", used: 20)])]
+        view.rows = [row(.claude, [Window(kind: .weekly, used: 10)]), row(.codex, [Window(kind: .weekly, used: 20)])]
         var resized = 0, refreshed = 0
         view.onResize = { resized += 1 }
         view.onRefresh = { refreshed += 1 }
@@ -83,6 +85,19 @@ final class RuleTests: XCTestCase {
         XCTAssertEqual(resized, 4)
         click(QuotaView.width - 16 - 22 - 15, 22)
         XCTAssertEqual(refreshed, 1)
+    }
+
+    func testEnglish() {
+        Language.current = .en
+        XCTAssertNil(Settings().language, "没选过时用默认的英文")
+        XCTAssertEqual(countdown(now.addingTimeInterval(90000), now: now), "1d 1h")
+        XCTAssertEqual(Window(kind: .weekly, group: "Gemini", used: 1).label, "Gemini Weekly")
+        let rows = [row(.codex, [Window(kind: .fiveHour, used: 30, resetsAt: now.addingTimeInterval(1800)), Window(kind: .weekly, used: 0)])]
+        XCTAssertEqual(Summary(rows, now: now).tags.map(\.text), ["5-hour: 30m left", "Weekly 0%"])
+        let failure = Failure.missingTool("gh")
+        XCTAssertEqual(failure.text, "gh command not found")
+        Language.current = .zh
+        XCTAssertEqual(failure.text, "未找到 gh 命令", "切换后已有的错误也要换语言")
     }
 
     func testOldSettingsStillLoad() throws {
@@ -112,7 +127,7 @@ final class RuleTests: XCTestCase {
     func testDatesAndLabels() {
         XCTAssertEqual(isoDate("2026-12-24T17:30:00.123456+00:00"), isoDate("2026-12-24T17:30:00Z"))
         XCTAssertNil(isoDate(nil))
-        XCTAssertEqual([18000, 604800, 2_592_000, 0].map { windowLabel(seconds: $0) }, ["5 小时", "每周", "每月", "额度"])
+        XCTAssertEqual([18000, 604800, 2_592_000, 0].map { windowKind(seconds: $0) }, [.fiveHour, .weekly, .monthly, .other])
         XCTAssertEqual(countdown(now.addingTimeInterval(90000), now: now), "1 天 1 时")
         XCTAssertEqual(countdown(now, now: now), "已重置")
         XCTAssertEqual(ago(now.addingTimeInterval(-7200), now: now), "2 小时前")

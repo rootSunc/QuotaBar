@@ -4,15 +4,15 @@ func tint(_ used: Double) -> NSColor { used >= 95 ? .systemRed : used >= 80 ? .s
 
 func countdown(_ date: Date, now: Date = Date()) -> String {
     let minutes = Int(date.timeIntervalSince(now) / 60)
-    if minutes <= 0 { return "已重置" }
-    if minutes >= 1440 { return "\(minutes / 1440) 天 \(minutes % 1440 / 60) 时" }
-    return minutes >= 60 ? "\(minutes / 60) 时 \(minutes % 60) 分" : "\(minutes) 分"
+    if minutes <= 0 { return L("Reset", "已重置") }
+    if minutes >= 1440 { return L("\(minutes / 1440)d \(minutes % 1440 / 60)h", "\(minutes / 1440) 天 \(minutes % 1440 / 60) 时") }
+    return minutes >= 60 ? L("\(minutes / 60)h \(minutes % 60)m", "\(minutes / 60) 时 \(minutes % 60) 分") : L("\(minutes)m", "\(minutes) 分")
 }
 
 func ago(_ date: Date, now: Date = Date()) -> String {
     let minutes = Int(now.timeIntervalSince(date) / 60)
-    if minutes < 1 { return "刚刚" }
-    return minutes < 60 ? "\(minutes) 分钟前" : minutes < 1440 ? "\(minutes / 60) 小时前" : "\(minutes / 1440) 天前"
+    if minutes < 1 { return L("just now", "刚刚") }
+    return minutes < 60 ? L("\(minutes)m ago", "\(minutes) 分钟前") : minutes < 1440 ? L("\(minutes / 60)h ago", "\(minutes / 60) 小时前") : L("\(minutes / 1440)d ago", "\(minutes / 1440) 天前")
 }
 
 /// 一个产品折叠时显示的内容
@@ -31,15 +31,15 @@ struct Summary {
         let windows = rows.flatMap { $0.reading?.windows ?? [] }
 
         let high = windows.filter { $0.isHigh(now) && $0 != headline?.window }
-        if !high.isEmpty { tags.append(Tag(kind: .high, text: high.count == 1 ? "\(high[0].label) \(Int(high[0].used!.rounded()))%" : "\(high.count) 项快用完")) }
+        if !high.isEmpty { tags.append(Tag(kind: .high, text: high.count == 1 ? "\(high[0].label) \(Int(high[0].used!.rounded()))%" : L("\(high.count) low", "\(high.count) 项快用完"))) }
         let ending = windows.filter { $0.isEnding(now) }.sorted { $0.resetsAt! < $1.resetsAt! }
         if let first = ending.first {
-            tags.append(Tag(kind: .ending, text: ending.count == 1 ? "\(first.label) 剩 \(countdown(first.resetsAt!, now: now))" : "\(ending.count) 项快重置，最早 \(countdown(first.resetsAt!, now: now))"))
+            tags.append(Tag(kind: .ending, text: ending.count == 1 ? L("\(first.label): \(countdown(first.resetsAt!, now: now)) left", "\(first.label) 剩 \(countdown(first.resetsAt!, now: now))") : L("\(ending.count) reset soon, first \(countdown(first.resetsAt!, now: now))", "\(ending.count) 项快重置，最早 \(countdown(first.resetsAt!, now: now))")))
         }
         let idle = windows.filter { $0.isIdle(now) }
-        if !idle.isEmpty { tags.append(Tag(kind: .idle, text: idle.count == 1 ? "\(idle[0].label) 0%" : "\(idle.count) 项 0%")) }
-        if windows.contains(where: { $0.isExpired(now) }) || rows.contains(where: \.isStale) { tags.append(Tag(kind: .problem, text: "待刷新")) }
-        else if rows.contains(where: { $0.error != nil }) { tags.append(Tag(kind: .problem, text: "查询失败")) }
+        if !idle.isEmpty { tags.append(Tag(kind: .idle, text: idle.count == 1 ? "\(idle[0].label) 0%" : L("\(idle.count) at 0%", "\(idle.count) 项 0%"))) }
+        if windows.contains(where: { $0.isExpired(now) }) || rows.contains(where: \.isStale) { tags.append(Tag(kind: .problem, text: L("Needs refresh", "待刷新"))) }
+        else if rows.contains(where: { $0.error != nil }) { tags.append(Tag(kind: .problem, text: L("Check failed", "查询失败"))) }
     }
 }
 
@@ -123,11 +123,11 @@ final class QuotaView: NSView {
     private func drawContent() {
         if let background { background.setFill(); bounds.fill() }
         let left = Self.margin, right = Self.width - Self.margin, sections = sections
-        let titleWidth = text("AI 额度", left, 14, 14, .semibold)
+        let titleWidth = text(L("AI Quotas", "AI 额度"), left, 14, 14, .semibold)
         text("•••", menuButton.midX + 9, 15, 11, .bold, .secondaryLabelColor, alignRight: true)
         symbol("arrow.clockwise", in: refreshButton, 12, isRefreshing ? .tertiaryLabelColor : .secondaryLabelColor)
         overview(from: left + titleWidth + 12, to: refreshButton.minX - 4)
-        if sections.isEmpty { text(isLoaded ? "没有找到已登录的服务，可从右上角菜单添加" : "正在读取…", left, Self.header + 8, 12, .regular, .secondaryLabelColor) }
+        if sections.isEmpty { text(isLoaded ? L("No signed-in tools found. Add one from the ••• menu.", "没有找到已登录的服务，可从右上角菜单添加") : L("Loading…", "正在读取…"), left, Self.header + 8, 12, .regular, .secondaryLabelColor) }
 
         for section in sections {
             NSColor.separatorColor.setFill()
@@ -145,7 +145,7 @@ final class QuotaView: NSView {
                 y += Self.accountLine
                 let windows = row.reading?.windows ?? []
                 if windows.isEmpty {
-                    text(row.error ?? "正在读取…", left + Self.indent, y + 2, 11, .regular, .tertiaryLabelColor, max: right - left - Self.indent)
+                    text(row.error?.text ?? L("Loading…", "正在读取…"), left + Self.indent, y + 2, 11, .regular, .tertiaryLabelColor, max: right - left - Self.indent)
                     y += Self.line
                 }
                 for window in windows { draw(window, row, y, right); y += Self.line }
@@ -155,10 +155,10 @@ final class QuotaView: NSView {
 
     /// 顶部汇总，同时说明各颜色的含义
     private func overview(from x: CGFloat, to right: CGFloat) {
-        if isRefreshing { text("刷新中…", right, 16, 11, .regular, .secondaryLabelColor, alignRight: true); return }
+        if isRefreshing { text(L("Refreshing…", "刷新中…"), right, 16, 11, .regular, .secondaryLabelColor, alignRight: true); return }
         let windows = rows.flatMap { $0.reading?.windows ?? [] }
-        let counts: [(String, Int, Summary.Kind)] = [("0%", windows.filter { $0.isIdle() }.count, .idle), ("快重置", windows.filter { $0.isEnding() }.count, .ending),
-                                                     ("快用完", windows.filter { $0.isHigh() }.count, .high)]
+        let counts: [(String, Int, Summary.Kind)] = [("0%", windows.filter { $0.isIdle() }.count, .idle), (L("Resets soon", "快重置"), windows.filter { $0.isEnding() }.count, .ending),
+                                                     (L("Low", "快用完"), windows.filter { $0.isHigh() }.count, .high)]
         var edge = right
         for (name, count, kind) in counts where count > 0 {
             edge -= text("\(name) \(count)", edge, 16, 11, .medium, .secondaryLabelColor, alignRight: true) + 9
@@ -173,7 +173,7 @@ final class QuotaView: NSView {
         let y = section.y, x = left + Self.indent, summary = Summary(section.rows), edge = right - 16
         icon(section.provider).draw(in: NSRect(x: left, y: y + 14, width: 24, height: 24), from: .zero, operation: .sourceOver, fraction: 1, respectFlipped: true, hints: nil)
         let nameWidth = text(section.provider.name, x, y + 9, 13, .semibold)
-        if section.rows.count > 1 { text("\(section.rows.count) 个账户", x + nameWidth + 6, y + 11, 10.5, .regular, .tertiaryLabelColor) }
+        if section.rows.count > 1 { text(L("\(section.rows.count) accounts", "\(section.rows.count) 个账户"), x + nameWidth + 6, y + 11, 10.5, .regular, .tertiaryLabelColor) }
         symbol(expanded.contains(section.provider) ? "chevron.down" : "chevron.right", in: NSRect(x: right - 9, y: y + 20, width: 10, height: 12), 9, .secondaryLabelColor)
 
         var detail: CGFloat = 0
@@ -182,7 +182,7 @@ final class QuotaView: NSView {
             detail = text(window.label + " · " + resetText(window), edge, y + 28, 10.5, .regular, .tertiaryLabelColor, alignRight: true, max: 160)
         } else {
             let unlimited = section.rows.contains { $0.reading != nil }
-            text(unlimited ? "不限量" : section.rows.contains { $0.error != nil } ? "无数据" : "正在读取…", edge, y + 10, 12, .regular, .secondaryLabelColor, alignRight: true)
+            text(unlimited ? L("Unlimited", "不限量") : section.rows.contains { $0.error != nil } ? L("No data", "无数据") : L("Loading…", "正在读取…"), edge, y + 10, 12, .regular, .secondaryLabelColor, alignRight: true)
         }
 
         var tagX = x
@@ -195,14 +195,14 @@ final class QuotaView: NSView {
             text(tag.text, tagX + 5, y + 28.5, 10, .medium, readable(tag.kind.color))
             tagX += width + 5
         }
-        if summary.tags.isEmpty { text(section.rows.count == 1 ? section.rows[0].name : "状态正常", x, y + 28, 10.5, .regular, .tertiaryLabelColor, max: edge - detail - 8 - x) }
+        if summary.tags.isEmpty { text(section.rows.count == 1 ? section.rows[0].name : L("All good", "状态正常"), x, y + 28, 10.5, .regular, .tertiaryLabelColor, max: edge - detail - 8 - x) }
     }
 
     /// 小字用的颜色：向正文颜色靠拢，浅色背景上也看得清
     private func readable(_ color: NSColor) -> NSColor { color.blended(withFraction: 0.35, of: .labelColor) ?? color }
 
     private func resetText(_ window: Window) -> String {
-        window.isExpired() ? "已重置" : window.isNotStarted() ? "未开始" : window.resetsAt.map { countdown($0) } ?? "—"
+        window.isExpired() ? L("Reset", "已重置") : window.isNotStarted() ? L("Not started", "未开始") : window.resetsAt.map { countdown($0) } ?? "—"
     }
 
     private func symbol(_ name: String, in frame: NSRect, _ size: CGFloat, _ color: NSColor) {
@@ -217,17 +217,17 @@ final class QuotaView: NSView {
     private func status(_ row: Row, from x: CGFloat, to right: CGFloat, y: CGFloat) {
         var used: CGFloat = 0
         if let reading = row.reading {
-            let note = row.isStale ? ago(reading.at) + (row.error.map { "，" + $0 } ?? "，可能已变") : ago(reading.at)
+            let note = row.isStale ? ago(reading.at) + (row.error.map { L(", ", "，") + $0.text } ?? L(", may be outdated", "，可能已变")) : ago(reading.at)
             used = text(note, right, y, 10.5, .regular, row.isStale ? .systemOrange : .tertiaryLabelColor, alignRight: true, max: 170)
         }
         text([row.reading?.plan, row.name].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · "), x, y, 11, .regular, .secondaryLabelColor, max: right - x - used - 8)
     }
 
     private func draw(_ window: Window, _ row: Row, _ y: CGFloat, _ right: CGFloat) {
-        let x = Self.margin + Self.indent, bar = x + (row.account.provider == .antigravity ? 104 : 42), expired = window.isExpired()
+        let x = Self.margin + Self.indent, bar = x + (row.account.provider == .antigravity ? 114 : 52), expired = window.isExpired()
         text(window.label, x, y + 2, 11, .regular, .secondaryLabelColor)
         guard let used = window.used else {
-            text(window.note ?? "不限量", bar, y + 2, 11, .regular, .secondaryLabelColor, max: right - bar)
+            text(window.unlimitedText, bar, y + 2, 11, .regular, .secondaryLabelColor, max: right - bar)
             return
         }
         let track = NSRect(x: bar, y: y + 6.5, width: right - 112 - bar, height: 5), shown = expired ? 0 : min(100, max(0, used))
@@ -243,7 +243,7 @@ final class QuotaView: NSView {
         let idle = window.isIdle(), color: NSColor = idle ? readable(.systemGreen) : row.isStale ? .tertiaryLabelColor : shown >= 80 ? tint(shown) : .labelColor
         text("\(Int(shown.rounded()))%", right - 70, y + 1.5, 11.5, .semibold, color, alignRight: true)
         let ending = window.isEnding()
-        text(expired ? "待刷新" : resetText(window), right, y + 2, 10.5, ending ? .semibold : .regular, ending ? readable(.systemPurple) : .tertiaryLabelColor, alignRight: true)
+        text(expired ? L("Refresh", "待刷新") : resetText(window), right, y + 2, 10.5, ending ? .semibold : .regular, ending ? readable(.systemPurple) : .tertiaryLabelColor, alignRight: true)
     }
 
     @discardableResult
@@ -315,14 +315,14 @@ final class QuotaView: NSView {
             element.action = action
             return element
         }
-        let refresh = button("刷新", refreshButton) { [weak self] in self?.onRefresh() }
-        let menu = button("菜单", menuButton) { [weak self] in if let self { onMenu?(self, NSPoint(x: menuButton.minX, y: menuButton.maxY + 4)) } }
+        let refresh = button(L("Refresh", "刷新"), refreshButton) { [weak self] in self?.onRefresh() }
+        let menu = button(L("Menu", "菜单"), menuButton) { [weak self] in if let self { onMenu?(self, NSPoint(x: menuButton.minX, y: menuButton.maxY + 4)) } }
         return [refresh, menu] + sections.map { section in
             let open = expanded.contains(section.provider)
-            let element = button(section.provider.name + (open ? "，已展开" : "，已折叠"), NSRect(x: 0, y: section.y, width: bounds.width, height: section.height)) { [weak self] in self?.toggle(section.provider) }
+            let element = button(section.provider.name + (open ? L(", expanded", "，已展开") : L(", collapsed", "，已折叠")), NSRect(x: 0, y: section.y, width: bounds.width, height: section.height)) { [weak self] in self?.toggle(section.provider) }
             element.setAccessibilityValue(section.rows.map { row in
-                let windows = (row.reading?.windows ?? []).map { window in "\(window.label) \(window.current().map { "\(Int($0.rounded()))%，" + resetText(window) } ?? window.note ?? "不限量")" }
-                return ([row.name] + (windows.isEmpty ? [row.error ?? "无数据"] : windows)).joined(separator: " ")
+                let windows = (row.reading?.windows ?? []).map { window in "\(window.label) \(window.current().map { "\(Int($0.rounded()))%，" + resetText(window) } ?? window.unlimitedText)" }
+                return ([row.name] + (windows.isEmpty ? [row.error?.text ?? L("No data", "无数据")] : windows)).joined(separator: " ")
             }.joined(separator: "；"))
             return element
         }

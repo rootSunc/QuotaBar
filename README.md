@@ -1,27 +1,105 @@
+<div align="center">
+
+<img src="docs/icon.png" width="112" alt="QuotaBar icon">
+
 # QuotaBar
 
-macOS 菜单栏小工具，显示 Claude、Codex、Cursor、Antigravity、Copilot 所有账户的已用额度。菜单栏用竖条显示每个产品，旁边写用得最多的一项。
+**Know which AI coding quota is about to run out, and which one you're about to waste.**
 
-## 安装
+Claude · Codex · Cursor · Antigravity · Copilot, across all your accounts, in one macOS menu bar item.
 
-    ./build.sh
-    cp -R dist/QuotaBar.app /Applications/
-    open /Applications/QuotaBar.app
+**English** | [简体中文](README.zh-CN.md)
 
-需要 Xcode。各服务使用官方 CLI 已有的登录：`claude`、`codex`、`cursor-agent`、`agy`、`gh`。
+[**⬇ Download for macOS**](https://github.com/rootSunc/QuotaBar/releases/latest/download/QuotaBar.dmg) · macOS 14+ · Apple silicon & Intel · 1 MB
 
-## 使用
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/hero-en-dark.png">
+  <img src="docs/hero-en-light.png" width="820" alt="QuotaBar's menu bar item, its folded panel and its expanded panel, with sample data">
+</picture>
 
-- 左键打开面板，右键或面板右上角“•••”打开菜单。
-- 面板按产品折叠，点产品行展开，查看它的所有账户。右上角 ↻ 立即刷新。
-- 绿色 0%：还没用过，或已重置；紫色：快到重置时间但还有剩余；橙色、红色：快用完；灰色“待刷新”：数据已旧。
-- 首次从“应用程序”打开时自动设为登录时启动，可在菜单里关闭。
-- **连接 Claude Code 实时数据**：安装自带插件，发消息后约 1 秒更新。不连接时 Claude 只能不定时更新。
-- **添加账户**：在终端里打开官方登录，新账户保存在 `~/Library/Application Support/QuotaBar/accounts/`。
-- 绿点表示 CLI 当前使用的账户，默认只有它参与菜单栏显示。
+</div>
 
-## 数据
+## Why
 
-本机只保存百分比、重置时间、账户 ID 和名称。token 只发给对应的官方服务；额外保存的 Cursor 登录放在钥匙串里。没有遥测。
+You pay for several AI coding tools. Each one has a 5-hour window, a weekly window or a monthly cycle, and each hides it on a different page. So you hit a limit in the middle of a task, while another plan resets with most of its quota unused.
 
-设计说明见 [DESIGN.md](DESIGN.md)。
+QuotaBar puts them all in one place and tells you what needs attention:
+
+| | Meaning | What to do |
+|---|---|---|
+| 🟠 **Low** | 80% or more is used (red from 95%) | Switch tools or accounts before you get cut off |
+| 🟣 **Resets soon** | The window is about to reset and still has quota left | Use it before it's gone |
+| 🟢 **0%** | Untouched, or just reset | Start here. *Not started* means the clock only starts on first use |
+| ⚪ **Needs refresh** | The reading is old | Click ↻ |
+
+## Features
+
+- **A glance is enough.** One bar per product, plus the name and percentage of your tightest quota.
+- **Multiple accounts.** Keep work and personal accounts side by side, each in its own folder.
+- **Nothing to configure.** It finds the official CLIs you're already signed in to.
+- **Live Claude data.** An optional Claude Code plugin updates the numbers about a second after each message.
+- **Tiny.** Native Swift and AppKit with zero dependencies. About 15 MB of memory with the panel closed.
+- **Private.** No telemetry, no server, no QuotaBar account.
+- **English and 简体中文.** Switch from the menu at any time.
+
+## Install
+
+1. [Download QuotaBar.dmg](https://github.com/rootSunc/QuotaBar/releases/latest/download/QuotaBar.dmg) and drag QuotaBar to Applications.
+2. Open it. The app isn't notarized by Apple yet, so macOS blocks the first launch. Go to **System Settings → Privacy & Security** and click **Open Anyway**.
+
+QuotaBar turns on **Launch at Login** the first time it runs from Applications. You can turn it off in the menu.
+
+<details>
+<summary>Build from source instead</summary>
+
+Requires Xcode.
+
+```sh
+git clone https://github.com/rootSunc/QuotaBar.git
+cd QuotaBar
+./build.sh
+cp -R dist/QuotaBar.app /Applications/
+open /Applications/QuotaBar.app
+```
+
+`./build.sh dmg` builds the universal installer, and `swift test` runs the tests.
+
+</details>
+
+## Use
+
+- **Click** the menu bar item to open the panel, then click a product to see all its accounts.
+- **Right-click** it, or click **•••**, for accounts, language and other settings.
+- A green dot marks the account your CLI is using now. By default, only that account counts toward the menu bar.
+
+## Supported tools
+
+| Tool | Quotas shown | Sign-in it uses |
+|---|---|---|
+| Claude | 5-hour, weekly | `claude` |
+| Codex | Whichever windows your plan has | `codex` |
+| Cursor | Weekly, monthly | `cursor-agent` |
+| Antigravity | 5-hour and weekly, for Gemini and Claude/GPT | `agy` |
+| GitHub Copilot | Monthly | `gh` |
+
+You only need the ones you use.
+
+## Privacy
+
+QuotaBar reuses the sign-ins your official CLIs already have. It never sees your passwords.
+
+- Tokens are sent only to the service they belong to.
+- To disk, it saves only percentages, reset times, plan names, and account IDs and names.
+- If you add a second Cursor account, the earlier Cursor access token is kept in your macOS keychain, because Cursor allows only one sign-in at a time.
+
+Some of these services have no public quota API, so a provider can break when its service changes. The others keep working. If you spot one, please [open an issue](https://github.com/rootSunc/QuotaBar/issues).
+
+## Contributing
+
+Issues and pull requests are welcome. Each provider is one small file in [`Sources/QuotaBar/Providers`](Sources/QuotaBar/Providers), so adding a tool is a good first contribution. [DESIGN.md](DESIGN.md) (in Chinese) explains how refreshing and multiple accounts work.
+
+If QuotaBar saves you from one surprise rate limit, a ⭐ helps other people find it.
+
+## License
+
+[MIT](LICENSE). QuotaBar is an independent project, not affiliated with or endorsed by Anthropic, OpenAI, Cursor, Google or GitHub. Product names and icons belong to their owners.

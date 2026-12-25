@@ -102,10 +102,10 @@ enum HTTP {
 
     static func failure(_ response: Response) -> FetchResult {
         switch response.status {
-        case -1: .failed("网络不可用")
-        case 401, 403: .failed("登录已失效，请重新登录")
-        case 429: .failed("查询过于频繁", retryAfter: response.retryAfter ?? 900)
-        default: .failed("服务返回 \(response.status)")
+        case -1: .failed(.offline)
+        case 401, 403: .failed(.signedOut)
+        case 429: .failed(.tooFrequent, retryAfter: response.retryAfter ?? 900)
+        default: .failed(.status(response.status))
         }
     }
 }

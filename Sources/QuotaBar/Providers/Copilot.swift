@@ -35,23 +35,23 @@ struct CopilotSource: Source {
     }
 
     func remote(_ account: Account) -> FetchResult {
-        guard let gh = Tool.find("gh") else { return .failed("未找到 gh 命令") }
+        guard let gh = Tool.find("gh") else { return .failed(.missingTool("gh")) }
         guard let result = Tool.run(gh, ["auth", "token", "--hostname", "github.com", "--user", account.id], timeout: 15), result.status == 0,
               let token = String(data: result.output, encoding: .utf8)?.trimmingCharacters(in: .whitespacesAndNewlines), !token.isEmpty else {
-            return .failed("登录已失效，请重新登录")
+            return .failed(.signedOut)
         }
         let response = HTTP.send("https://api.github.com/copilot_internal/user", headers: ["Authorization": "Bearer " + token, "Accept": "application/json"])
-        if response.status == 404 { return .failed("该账户没有 Copilot", retryAfter: 86400) }
+        if response.status == 404 { return .failed(.noCopilot, retryAfter: 86400) }
         guard response.status == 200 else { return HTTP.failure(response) }
-        guard let reading = Self.parse(json(response.body), at: Date()) else { return .failed("返回格式有变化") }
+        guard let reading = Self.parse(json(response.body), at: Date()) else { return .failed(.badFormat) }
         return .ok(reading)
     }
 
     static func parse(_ root: JSON?, at: Date) -> Reading? {
         guard let premium = (root?["quota_snapshots"] as? JSON)?["premium_interactions"] as? JSON else { return nil }
-        var window = Window(label: "每月", used: nil, resetsAt: isoDate(root?["quota_reset_date_utc"]))
+        var window = Window(kind: .monthly, used: nil, resetsAt: isoDate(root?["quota_reset_date_utc"]))
         if premium["unlimited"] as? Bool == true {
-            window.note = "不限量" + (number(premium["credits_used"]).map { " · 已用 \(Int($0)) credits" } ?? "")
+            window.credits = number(premium["credits_used"])
         } else if let left = number(premium["percent_remaining"]) {
             window.used = 100 - left
         } else { return nil }

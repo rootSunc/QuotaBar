@@ -19,15 +19,15 @@ struct AntigravitySource: Source {
         return ([nil] + Settings.addedHomes(.antigravity)).compactMap { home in
             guard FileManager.default.fileExists(atPath: (home ?? Paths.home) + "/.gemini/antigravity-cli") else { return nil }
             let id = home.map { ($0 as NSString).lastPathComponent } ?? "default"
-            return Account(provider: .antigravity, id: id, label: home == nil ? "默认账户" : "账户 " + id, home: home, isCurrent: home == nil)
+            return Account(provider: .antigravity, id: id, label: home == nil ? L("Default account", "默认账户") : L("Account ", "账户 ") + id, home: home, isCurrent: home == nil)
         }
     }
 
     func remote(_ account: Account) -> FetchResult {
-        guard let agy = Tool.find("agy") else { return .failed("未找到 agy 命令") }
+        guard let agy = Tool.find("agy") else { return .failed(.missingTool("agy")) }
         let result = Tool.run(agy, ["usage", "--output-format", "json"], env: Self.environment(account.home), timeout: 30)
-        guard let result, result.status == 0 else { return .failed("查询失败，可能需要重新登录") }
-        guard let reading = Self.parse(json(result.output), at: Date()) else { return .failed("返回格式有变化") }
+        guard let result, result.status == 0 else { return .failed(.queryFailed) }
+        guard let reading = Self.parse(json(result.output), at: Date()) else { return .failed(.badFormat) }
         return .ok(reading)
     }
 
@@ -37,7 +37,7 @@ struct AntigravitySource: Source {
             let name = (group["name"] as? String ?? "").hasPrefix("Gemini") ? "Gemini" : "Claude/GPT"
             return (group["buckets"] as? [JSON] ?? []).compactMap { bucket in
                 guard let left = number(bucket["remaining_fraction"]) else { return nil }
-                return Window(label: name + (bucket["window"] as? String == "5h" ? " 5 小时" : " 每周"), used: (1 - left) * 100, resetsAt: isoDate(bucket["reset_time"]))
+                return Window(kind: bucket["window"] as? String == "5h" ? .fiveHour : .weekly, group: name, used: (1 - left) * 100, resetsAt: isoDate(bucket["reset_time"]))
             }
         }
         return windows.isEmpty ? nil : Reading(windows: windows, at: at)

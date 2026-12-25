@@ -30,7 +30,7 @@ final class Scheduler {
     private let slow = DispatchQueue(label: "quota.remote", qos: .utility)
     private var accounts: [Provider: [Account]] = [:]
     private var readings = Cache.load()
-    private var errors: [String: String] = [:]
+    private var errors: [String: Failure] = [:]
     private var failures: [String: Int] = [:]
     private var blocked: [String: (until: Date, byServer: Bool)] = [:]
     private var inFlight = Set<String>()

@@ -3,6 +3,8 @@ import XCTest
 
 /// 样本取自真实响应的结构，账户信息均已替换
 final class ProviderTests: XCTestCase {
+    override func setUp() { Language.current = .zh }
+
     private func parse(_ text: String) -> JSON { json(Data(text.utf8))! }
     private let now = Date(timeIntervalSince1970: 1_798_000_000)
 
@@ -29,7 +31,7 @@ final class ProviderTests: XCTestCase {
         }
         let log = ["half a line", line("2026-12-24T10:00:00.1Z", "codex", 80), line("2026-12-24T11:00:00.1Z", "codex", 85), line("2026-12-24T12:00:00.1Z", "other_model", 3), #"{"timestamp":"x"}"#].joined(separator: "\n")
         let reading = CodexSource.lastReading(in: Data(log.utf8))
-        XCTAssertEqual(reading?.windows, [Window(label: "每周", used: 85, resetsAt: Date(timeIntervalSince1970: 1798483887))])
+        XCTAssertEqual(reading?.windows, [Window(kind: .weekly, used: 85, resetsAt: Date(timeIntervalSince1970: 1798483887))])
         XCTAssertEqual(reading?.at, isoDate("2026-12-24T11:00:00Z"))
         XCTAssertNil(CodexSource.lastReading(in: Data("没有额度".utf8)))
     }
@@ -58,7 +60,7 @@ final class ProviderTests: XCTestCase {
     func testCopilot() {
         let free = CopilotSource.parse(parse(#"{"copilot_plan":"business","quota_reset_date_utc":"2027-01-01T00:00:00.000Z","quota_snapshots":{"premium_interactions":{"unlimited":true,"percent_remaining":100,"credits_used":50}}}"#), at: now)
         XCTAssertNil(free!.windows[0].used)
-        XCTAssertEqual(free?.windows[0].note, "不限量 · 已用 50 credits")
+        XCTAssertEqual(free?.windows[0].unlimitedText, "不限量 · 已用 50 credits")
         let limited = CopilotSource.parse(parse(#"{"quota_snapshots":{"premium_interactions":{"unlimited":false,"percent_remaining":25.5}}}"#), at: now)
         XCTAssertEqual(limited?.windows[0].used, 74.5)
     }

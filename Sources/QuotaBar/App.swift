@@ -37,7 +37,7 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
         do {
             if SMAppService.mainApp.status != .enabled { try SMAppService.mainApp.register() }
             scheduler.settings.loginItemSet = true
-        } catch { NSLog("QuotaBar：无法登记登录项：%@", error.localizedDescription) }   // 下次启动再试
+        } catch { NSLog("QuotaBar: could not register login item: %@", error.localizedDescription) }   // 下次启动再试
     }
 
     // MARK: 菜单栏
@@ -127,7 +127,7 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     private func makeMenu() -> NSMenu {
         let menu = NSMenu()
-        add(menu, "立即刷新") { [unowned self] in scheduler.refresh(.manual) }
+        add(menu, L("Refresh Now", "立即刷新")) { [unowned self] in scheduler.refresh(.manual) }
         menu.addItem(.separator())
 
         let accounts = NSMenu()
@@ -136,49 +136,63 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
             entry.submenu = accountMenu(account)
             accounts.addItem(entry)
         }
-        let list = NSMenuItem(title: "账户", action: nil, keyEquivalent: "")
+        let list = NSMenuItem(title: L("Accounts", "账户"), action: nil, keyEquivalent: "")
         list.submenu = accounts
         list.isEnabled = accounts.numberOfItems > 0
         menu.addItem(list)
 
         let adding = NSMenu()
         for provider in Provider.allCases { add(adding, provider.name + "…") { [unowned self] in addAccount(provider) } }
-        let addItem = NSMenuItem(title: "添加账户", action: nil, keyEquivalent: "")
+        let addItem = NSMenuItem(title: L("Add Account", "添加账户"), action: nil, keyEquivalent: "")
         addItem.submenu = adding
         menu.addItem(addItem)
 
         menu.addItem(.separator())
         let connected = ClaudePlugin.isInstalled
-        add(menu, connected ? "断开 Claude Code 实时数据…" : "连接 Claude Code 实时数据…") { [unowned self] in toggleClaudePlugin(connected) }
+        add(menu, connected ? L("Disconnect Claude Code Live Data…", "断开 Claude Code 实时数据…") : L("Connect Claude Code Live Data…", "连接 Claude Code 实时数据…")) { [unowned self] in toggleClaudePlugin(connected) }
         if Bundle.main.bundleIdentifier != nil {
             let enabled = SMAppService.mainApp.status == .enabled
-            add(menu, "登录时启动", checked: enabled) { [unowned self] in
-                do { try enabled ? SMAppService.mainApp.unregister() : SMAppService.mainApp.register() } catch { alert("无法更改登录项", error.localizedDescription) }
+            add(menu, L("Launch at Login", "登录时启动"), checked: enabled) { [unowned self] in
+                do { try enabled ? SMAppService.mainApp.unregister() : SMAppService.mainApp.register() } catch { alert(L("Couldn't Change Login Item", "无法更改登录项"), error.localizedDescription) }
             }
         }
+        let languages = NSMenu()
+        for language in Language.allCases { add(languages, language.name, checked: language == .current) { [unowned self] in setLanguage(language) } }
+        let languageItem = NSMenuItem(title: "Language / 语言", action: nil, keyEquivalent: "")
+        languageItem.submenu = languages
+        menu.addItem(languageItem)
         menu.addItem(.separator())
-        add(menu, "退出 QuotaBar") { NSApp.terminate(nil) }
+        add(menu, L("Quit QuotaBar", "退出 QuotaBar")) { NSApp.terminate(nil) }
         return menu
+    }
+
+    private func setLanguage(_ language: Language) {
+        Language.current = language
+        scheduler.settings.language = language
+        shown = nil
+        updateTitle()
+        layout()
+        scheduler.refresh(.timer)   // 账户的默认名称在扫描时生成
     }
 
     private func accountMenu(_ account: Account) -> NSMenu {
         let menu = NSMenu(), key = account.key, shown = scheduler.isInMenuBar(account), hidden = scheduler.settings.hidden.contains(key)
-        add(menu, "参与菜单栏显示", checked: shown) { [unowned self] in scheduler.settings.menuBar[key] = !shown }
-        add(menu, "在面板中显示", checked: !hidden) { [unowned self] in
+        add(menu, L("Show in Menu Bar", "参与菜单栏显示"), checked: shown) { [unowned self] in scheduler.settings.menuBar[key] = !shown }
+        add(menu, L("Show in Panel", "在面板中显示"), checked: !hidden) { [unowned self] in
             if hidden { scheduler.settings.hidden.remove(key); scheduler.refresh(.timer) } else { scheduler.settings.hidden.insert(key) }
         }
-        add(menu, "改名…") { [unowned self] in
+        add(menu, L("Rename…", "改名…")) { [unowned self] in
             let field = NSTextField(string: scheduler.name(account))
             field.frame = NSRect(x: 0, y: 0, width: 240, height: 24)
-            guard alert("账户名称", "留空则恢复默认名称。", field: field, buttons: ["好", "取消"]) else { return }
+            guard alert(L("Account Name", "账户名称"), L("Leave empty to restore the default name.", "留空则恢复默认名称。"), field: field, buttons: [L("OK", "好"), L("Cancel", "取消")]) else { return }
             let name = field.stringValue.trimmingCharacters(in: .whitespaces)
             scheduler.settings.names[key] = name.isEmpty ? nil : name
         }
         let saved = account.provider == .cursor && !account.isCurrent
         if account.home != nil || saved {
             menu.addItem(.separator())
-            add(menu, "移除…") { [unowned self] in
-                guard alert("移除这个账户？", "只会删除 QuotaBar 保存的这份登录，不影响其他位置的登录。", buttons: ["移除", "取消"]) else { return }
+            add(menu, L("Remove…", "移除…")) { [unowned self] in
+                guard alert(L("Remove This Account?", "移除这个账户？"), L("This only deletes the sign-in saved by QuotaBar. Sign-ins elsewhere aren't affected.", "只会删除 QuotaBar 保存的这份登录，不影响其他位置的登录。"), buttons: [L("Remove", "移除"), L("Cancel", "取消")]) else { return }
                 AccountSetup.remove(account)
                 if saved { scheduler.settings.cursor.removeAll { $0.id == account.id } }
                 scheduler.rewatch()
@@ -198,7 +212,7 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
     @objc private func runAction(_ sender: NSMenuItem) { (sender.representedObject as? () -> Void)?() }
 
     @discardableResult
-    private func alert(_ title: String, _ message: String, field: NSTextField? = nil, buttons: [String] = ["好"]) -> Bool {
+    private func alert(_ title: String, _ message: String, field: NSTextField? = nil, buttons: [String] = [L("OK", "好")]) -> Bool {
         closePanel()
         let alert = NSAlert()
         alert.messageText = title
@@ -213,17 +227,17 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
     // MARK: 添加账户与 Claude 插件
 
     private func addAccount(_ provider: Provider) {
-        guard alert("添加 \(provider.name) 账户", AccountSetup.explanation(provider), buttons: ["打开终端登录", "取消"]) else { return }
+        guard alert(L("Add \(provider.name) Account", "添加 \(provider.name) 账户"), AccountSetup.explanation(provider), buttons: [L("Sign In in Terminal", "打开终端登录"), L("Cancel", "取消")]) else { return }
         if provider == .cursor {
             guard let saved = CursorSource.saveCurrent() else {
                 // 还没有登录过，直接登录即可
-                if CursorSource.currentToken() == nil { AccountSetup.login(provider) } else { alert("无法保存当前的 Cursor 登录", "未做任何更改。") }
+                if CursorSource.currentToken() == nil { AccountSetup.login(provider) } else { alert(L("Couldn't Save the Current Cursor Sign-in", "无法保存当前的 Cursor 登录"), L("Nothing was changed.", "未做任何更改。")) }
                 return
             }
             scheduler.settings.cursor.removeAll { $0.id == saved.id }
             scheduler.settings.cursor.append(saved)
         }
-        if let problem = AccountSetup.login(provider) { alert("无法开始登录", problem); return }
+        if let problem = AccountSetup.login(provider) { alert(L("Couldn't Start Sign-in", "无法开始登录"), problem); return }
         // 登录在终端里完成，之后几分钟内多检查几次
         for delay in [15.0, 30, 60, 120, 240] {
             DispatchQueue.main.asyncAfter(deadline: .now() + delay) { [weak self] in self?.scheduler.rewatch(); self?.scheduler.refresh(.timer) }
@@ -232,12 +246,12 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     private func toggleClaudePlugin(_ connected: Bool) {
         let message = connected
-            ? "将从 Claude Code 卸载 quotabar 插件。之后 Claude 额度只能不定时更新。"
-            : "将在 Claude Code 中安装 quotabar 插件。它只把 5 小时和每周的已用百分比、重置时间写到本机，不读取对话，也不改状态栏设置。新开的会话生效。"
-        guard alert(connected ? "断开 Claude Code？" : "连接 Claude Code？", message, buttons: [connected ? "断开" : "连接", "取消"]) else { return }
+            ? L("This uninstalls the quotabar plugin from Claude Code. Claude quotas will then update only occasionally.", "将从 Claude Code 卸载 quotabar 插件。之后 Claude 额度只能不定时更新。")
+            : L("This installs the quotabar plugin in Claude Code. It only writes your 5-hour and weekly usage percentages and reset times to this Mac. It doesn't read conversations or change your status line. Takes effect in new sessions.", "将在 Claude Code 中安装 quotabar 插件。它只把 5 小时和每周的已用百分比、重置时间写到本机，不读取对话，也不改状态栏设置。新开的会话生效。")
+        guard alert(connected ? L("Disconnect Claude Code?", "断开 Claude Code？") : L("Connect Claude Code?", "连接 Claude Code？"), message, buttons: [connected ? L("Disconnect", "断开") : L("Connect", "连接"), L("Cancel", "取消")]) else { return }
         DispatchQueue.global(qos: .userInitiated).async {
             let problem = connected ? ClaudePlugin.uninstall() : ClaudePlugin.install()
-            DispatchQueue.main.async { if let problem { self.alert("操作没有完成", problem) } }
+            DispatchQueue.main.async { if let problem { self.alert(L("Couldn't Finish", "操作没有完成"), problem) } }
         }
     }
 }

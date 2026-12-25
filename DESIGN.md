@@ -17,7 +17,7 @@ struct Account {            // 一个登录 = 一个账户
   var inMenuBar: Bool       // 是否参与“最紧张”计算，默认等于 isCurrent
 }
 struct Window {             // 一个额度窗口
-  let label: String         // 5h / 周 / 月 / 模型组
+  let kind: Kind            // 5 小时 / 每周 / 每月；另有可选的模型组名
   let usedPercent: Double?  // nil = 不限量或无百分比
   let resetsAt: Date?
 }
@@ -108,6 +108,7 @@ Sources/QuotaBar/
   App.swift           菜单栏、面板、菜单
   QuotaView.swift     面板内容（自绘位图）
   StatusImage.swift   菜单栏图像
+  Language.swift      界面语言（默认英文，可切换中文）、错误文案
   Scheduler.swift     监听、节流、退避、状态
   Model.swift         数据结构、“最紧张”规则
   Store.swift         设置与读数缓存
@@ -116,6 +117,7 @@ Sources/QuotaBar/
   Debug.swift         --once / --png / --log
   Providers/          每家一个文件，解析为纯函数
 claude-plugin/        Claude Code 插件
+scripts/              生成 App 图标和 README 配图
 Tests/                解析、规则、调度时机
 ```
 
