@@ -21,13 +21,13 @@ body:
   - type: input
     id: version
     attributes:
-      label: QuotaBar and macOS versions
-      placeholder: QuotaBar 0.3.0, macOS 15.2
+      label: QuotaBar and system versions
+      placeholder: QuotaBar 0.4.0, Windows 11 or macOS 15.2
     validations:
       required: true
   - type: textarea
     id: output
     attributes:
       label: Diagnostic output (optional)
-      description: "Run `/Applications/QuotaBar.app/Contents/MacOS/QuotaBar --once`. Account names are masked, but check the output before posting."
+      description: "macOS: run `/Applications/QuotaBar.app/Contents/MacOS/QuotaBar --once`. Windows (PowerShell): run `& \"$env:LOCALAPPDATA\\Programs\\QuotaBar\\QuotaBar.exe\" --once | Out-String`. Account names are masked, but check the output before posting."
       render: text

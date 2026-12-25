@@ -1,0 +1,51 @@
+name: Windows
+
+on:
+  push:
+    branches: [main]
+    paths: [windows/**, shared/**, VERSION, .github/workflows/windows.yml]
+  pull_request:
+    paths: [windows/**, shared/**, VERSION, .github/workflows/windows.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - name: Test
+        run: dotnet test windows/tests/QuotaBar.Tests
+
+  package:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - name: Install NSIS
+        run: if (!(Test-Path "${env:ProgramFiles(x86)}\NSIS\makensis.exe")) { choco install nsis -y --no-progress }
+      - name: Build the installer
+        shell: bash
+        run: windows/scripts/build.sh
+      - name: Install, run, reinstall and uninstall
+        run: windows/scripts/smoke-test.ps1 -Setup windows/dist/QuotaBar-Setup.exe -Output windows/dist/screenshots
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: QuotaBar-Windows
+          path: |
+            windows/dist/QuotaBar-Setup.exe*
+            windows/dist/screenshots

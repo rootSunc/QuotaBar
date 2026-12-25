@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.4.0 (2026-12-25)
+
+- Added a Windows version, with an installer that needs no administrator rights.
+- Split the project into `macos`, `windows` and `shared`.
+
 ## 0.3.0 (2026-12-25)
 
 - Added Windsurf, Kiro, Amp, Grok, Kimi Code, GLM Coding Plan and OpenCode Go. These haven't been checked against live subscriptions yet.

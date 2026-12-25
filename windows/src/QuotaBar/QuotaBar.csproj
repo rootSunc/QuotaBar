@@ -1,0 +1,28 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <OutputType>WinExe</OutputType>
+    <UseWindowsForms>true</UseWindowsForms>
+    <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
+    <ApplicationIcon>QuotaBar.ico</ApplicationIcon>
+    <AssemblyTitle>QuotaBar</AssemblyTitle>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+    <DebugType>none</DebugType>
+    <!-- 小工具优先省内存 -->
+    <ConcurrentGarbageCollection>false</ConcurrentGarbageCollection>
+    <TieredPGO>false</TieredPGO>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../QuotaBar.Core/QuotaBar.Core.csproj" />
+    <Using Include="QuotaBar.Text" Static="true" />
+    <Content Include="../../../shared/claude-plugin/**" Exclude="**/.DS_Store" LinkBase="claude-plugin" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+  <!-- 自带的桌面运行库同时含 WPF，这里用不到；从来源处去掉，deps.json 才会一致 -->
+  <Target Name="RemoveWpf" AfterTargets="ResolveRuntimePackAssets">
+    <ItemGroup>
+      <WpfFile Include="PresentationCore;PresentationFramework;PresentationFramework.Aero;PresentationFramework.Aero2;PresentationFramework.AeroLite;PresentationFramework.Classic;PresentationFramework.Fluent;PresentationFramework.Luna;PresentationFramework.Royale;PresentationFramework-SystemCore;PresentationFramework-SystemData;PresentationFramework-SystemDrawing;PresentationFramework-SystemXml;PresentationFramework-SystemXmlLinq;PresentationUI;PresentationNative_cor3;ReachFramework;System.Printing;System.Xaml;System.Windows.Presentation;System.Windows.Controls.Ribbon;System.Windows.Input.Manipulations;WindowsBase;WindowsFormsIntegration;UIAutomationClient;UIAutomationClientSideProviders;UIAutomationProvider;UIAutomationTypes;DirectWriteForwarder;wpfgfx_cor3;D3DCompiler_47_cor3;PenImc_cor3;vcruntime140_cor3" />
+      <WpfAsset Include="@(RuntimePackAsset)" Condition="$([System.String]::new(';@(WpfFile);').Contains(';%(Filename);'))" />
+      <RuntimePackAsset Remove="@(WpfAsset)" />
+    </ItemGroup>
+  </Target>
+</Project>

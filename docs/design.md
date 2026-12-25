@@ -1,6 +1,7 @@
 # QuotaBar 设计
 
-macOS 菜单栏小工具，显示所有 AI 订阅、所有账户的剩余额度。Swift + AppKit，单进程，零第三方依赖。
+macOS 菜单栏和 Windows 托盘小工具，显示所有 AI 订阅、所有账户的已用额度。单进程，运行时零第三方依赖。
+以下以 macOS 版（Swift + AppKit）为准；Windows 版（C# + WinForms）规则相同，差别见第 7 节。
 独立应用：只使用各家官方 CLI 和接口，不读取、也不调用其他额度工具的数据或命令。
 
 目标：内存占用（footprint）< 20MB，空闲 CPU 约 0，启动后立即显示缓存数据。
@@ -118,7 +119,16 @@ Cursor：导入时把当前 access token 存一份到 QuotaBar 自己的 Keychai
 
 ## 7. 结构
 
-目录说明见 [CONTRIBUTING.md](../CONTRIBUTING.md#layout)，各工具的数据来源见 [providers.zh-CN.md](providers.zh-CN.md)。
+两个平台各用原生语言重写，不共用代码：界面和系统接口占了大半，剩下的解析逻辑很短，跨语言共用反而更复杂。规则改动要两边一起改，两边的测试使用相同的样本。
+
+Windows 版的不同：
+- `QuotaBar.Core` 不含界面，可以在任何系统上测试。
+- 托盘图标只有 16 像素，最多画 4 根竖条，取用得最多的；全部数字在悬停提示里。
+- 系统只能监听已存在的目录，所以每次定时刷新时补上新出现的目录。
+- SQLite 用系统自带的 `winsqlite3.dll`；它可能没有 JSON 函数，查询里不要用。
+- 安装包只装给当前用户，附带 .NET 运行库（去掉了 WPF）。
+
+目录说明见 [building.md](building.md#layout)，各工具的数据来源见 [providers.zh-CN.md](providers.zh-CN.md)。
 
 ## 8. 尚未验证
 
