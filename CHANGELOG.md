@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.4.0 (unreleased)
+## 0.4.0 (2026-12-25)
 
 - Added a Windows version, with an installer that needs no administrator rights.
 - Split the project into `macos`, `windows` and `shared`.

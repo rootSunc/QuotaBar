@@ -12,4 +12,4 @@ echo dist/app
 makensis=$(command -v makensis || echo "/c/Program Files (x86)/NSIS/makensis.exe")
 "$makensis" -V2 -NOCD -DVERSION="$version" -DSIZE="$(du -sk dist/app | cut -f1)" -DSOURCE=dist/app -DICON=src/QuotaBar/QuotaBar.ico -DOUTPUT=dist/QuotaBar-Setup.exe installer/QuotaBar.nsi
 cd dist
-if command -v sha256sum >/dev/null; then sha256sum QuotaBar-Setup.exe; else shasum -a 256 QuotaBar-Setup.exe; fi | tr -d '*' | tee QuotaBar-Setup.exe.sha256
+if command -v sha256sum >/dev/null; then sha256sum QuotaBar-Setup.exe; else shasum -a 256 QuotaBar-Setup.exe; fi | sed 's| \*|  |' | tee QuotaBar-Setup.exe.sha256
