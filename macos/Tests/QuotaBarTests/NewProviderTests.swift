@@ -20,6 +20,29 @@ final class MoreProviderTests: XCTestCase {
         XCTAssertEqual(login?["key"] as? String, "new")
     }
 
+    func testCodeBuddy() {
+        let reading = WorkBuddySource.parse(parse(#"{"code":0,"data":{"SubscriptionPackageName":"体验版","Packages":[{"CycleTotalCapacity":"500","CycleRemainCapacity":"450","CycleUsedCapacity":"50"},{"CycleTotalCapacity":"500","CycleRemainCapacity":"300"}]}}"#), at: now)
+        XCTAssertEqual(reading?.windows, [Window(kind: .other, used: 25)])
+        XCTAssertEqual(reading?.plan, "体验版")
+        XCTAssertNil(WorkBuddySource.parse(parse(#"{"code":0,"data":{"Packages":[]}}"#), at: now), "没有资源包时用量未知")
+        XCTAssertNil(WorkBuddySource.user(parse(#"{"account":{"uid":""}}"#)))
+    }
+
+    func testSavedKeys() throws {
+        let id = KeyStore.id("sk-test-12345", host: "api.z.ai"), account = Account(provider: .glm, id: id, label: "GLM", home: nil, isCurrent: true)
+        XCTAssertFalse(id.contains("sk-test"), "ID 不含密钥")
+        XCTAssertTrue(KeyStore.owns(account))
+        XCTAssertEqual(KeyStore.host(account), "api.z.ai")
+        XCTAssertFalse(KeyStore.isValid("short"))
+        XCTAssertFalse(KeyStore.isValid("has space in it"))
+        XCTAssertFalse(KeyStore.isValid("quote\"injected"))
+        var settings = Settings()
+        settings.keys = [.init(provider: .glm, id: id, label: "GLM")]
+        let copy = try JSONDecoder().decode(Settings.self, from: JSONEncoder().encode(settings))
+        XCTAssertEqual(KeyStore.accounts(.glm, copy), [account])
+        XCTAssertTrue(KeyStore.accounts(.kimi, copy).isEmpty)
+    }
+
     func testKimi() {
         let ratios = KimiSource.parse(parse(#"{"usages":{"limit_5h":{"used_ratio":0.625},"limit_7d":{"used_ratio":0.125,"reset_time":"2026-12-28T00:00:00Z"},"limit_month_total":{"used_ratio":0.5}}}"#), at: now)
         XCTAssertEqual(ratios?.windows.map(\.kind), [.fiveHour, .weekly, .monthly])

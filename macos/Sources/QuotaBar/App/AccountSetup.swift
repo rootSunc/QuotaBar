@@ -61,3 +61,32 @@ enum AccountSetup {
         }
     }
 }
+
+/// 没有自动检测到时，用户可以怎么添加
+extension Provider {
+    /// 可以填 API 密钥的服务，以及密钥对应的官方域名。没有列出的只能通过官方工具登录
+    var keyHosts: [(name: String, host: String?)] {
+        switch self {
+        case .kimi: [("Kimi Code", nil)]
+        case .glm: [("GLM · Z.ai", "api.z.ai"), ("GLM · " + L("Zhipu", "智谱"), "open.bigmodel.cn")]
+        case .openCodeGo: [("OpenCode Go", nil)]
+        default: []
+        }
+    }
+    var website: String {
+        switch self {
+        case .claude: "https://claude.com/claude-code"
+        case .codex: "https://openai.com/codex"
+        case .cursor, .grok: "https://grok.com"
+        case .antigravity: "https://antigravity.google"
+        case .copilot: "https://cli.github.com"
+        case .windsurf: "https://windsurf.com"
+        case .kiro: "https://kiro.dev"
+        case .amp: "https://ampcode.com"
+        case .kimi: "https://www.kimi.com/code"
+        case .workBuddy: "https://www.workbuddy.cn"
+        case .glm: "https://z.ai"
+        case .openCodeGo: "https://opencode.ai"
+        }
+    }
+}

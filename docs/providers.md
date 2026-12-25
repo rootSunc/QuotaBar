@@ -10,14 +10,16 @@ QuotaBar uses the sign-ins your official tools already saved. It never reads bro
 |---|---|---|---|---|
 | Claude | 5-hour, weekly | `claude` | QuotaBar's optional Claude Code plugin, or `claude -p /usage` | Yes |
 | Codex | Whichever windows your plan has | `codex` | Local session logs, or `codex app-server` | Yes |
-| Cursor | Weekly, monthly | `cursor-agent` | `cursor.com` | Yes |
+| Grok / Cursor | Weekly, monthly | `cursor-agent` | `cursor.com` | Yes |
 | Antigravity | 5-hour and weekly, for Gemini and for Claude/GPT | `agy` | `agy usage` | Yes |
 | GitHub Copilot | Monthly | `gh` | `api.github.com` | Yes |
 | Windsurf 🧪 | Daily and weekly, or monthly | Windsurf app | Local cache, no network | No |
 | Kiro 🧪 | Monthly credits | `kiro-cli` | AWS (`GetUsageLimits`) | No |
 | Amp 🧪 | Amp Free daily, or monthly plan | `amp` | `amp usage` | No |
-| Grok 🧪 | Your plan's billing period | `grok` | `cli-chat-proxy.grok.com`, or `grok usage` | No |
-| Kimi Code 🧪 | 5-hour, weekly, monthly | `kimi`, or a key in OpenCode | `api.kimi.com` | No |
+| Grok CLI 🧪 | Your plan's billing period | `grok` | `cli-chat-proxy.grok.com`, or `grok usage` | No |
+| Kimi Code 🧪 | 5-hour, weekly, monthly | `kimi`, or a key in OpenCode | `api.kimi.com` | With API keys (macOS) |
+| WorkBuddy 🧪 (macOS) | None yet, token usage only | WorkBuddy app | Local logs | China and international |
+| CodeBuddy CLI 🧪 (macOS) | Credits | `codebuddy` | `codebuddy.cn` or `codebuddy.ai` | No |
 | GLM Coding Plan 🧪 | 5-hour, weekly, MCP | A key in OpenCode or Claude Code | `api.z.ai` or `open.bigmodel.cn` | Every key it finds |
 | OpenCode Go 🧪 | 5-hour, weekly, monthly | `opencode` | `opencode.ai` | No |
 
@@ -29,9 +31,28 @@ QuotaBar uses the sign-ins your official tools already saved. It never reads bro
 - Accounts your tools aren't using right now update every 6 hours.
 - Click ↻ to update everything now.
 
+## Token usage (macOS)
+
+Approximate counts, read from logs on your computer. Nothing is sent anywhere.
+
+| Tool | Source |
+|---|---|
+| Claude Code | `~/.claude/projects` |
+| Codex | `~/.codex/sessions` |
+| Kimi Code 🧪 | `~/.kimi-code/sessions`, `~/.kimi/sessions` |
+| WorkBuddy, CodeBuddy CLI 🧪 | `~/.workbuddy`, `~/.workbuddy-ai`, `~/.codebuddy` |
+| Grok Bot | `~/.grok/agent-host-daemon/daemon.log` |
+
+- Totals are new input, cache writes and output. Context re-read from the cache is shown separately, because it's re-sent with every request and would dwarf everything else.
+- The first count covers the last 30 days, or as far back as the logs go. Codex compresses logs after about a week and Grok keeps only recent ones, so their history starts later and builds up from there.
+- Chats on claude.ai and other websites aren't included.
+
 ## Good to know
 
 - **Claude:** choose **Connect Claude Code Live Data…** in the menu to install the plugin. It writes only your usage percentages and reset times to your computer. Without it, Claude updates only occasionally.
+- **Grok and Cursor** share one weekly quota on newer plans, so they appear together. Token counts cover Grok Bot only, because the editor doesn't keep them on your computer.
+- **WorkBuddy** 5.6 and later encrypts its sign-in. QuotaBar doesn't decrypt it, so the quota isn't available.
+- **Not detected?** On a Mac, use **Add Tool or Account** in the menu. Kimi Code, GLM and OpenCode Go accept an API key; for other tools, sign in with the official one.
 - **Cursor** allows one sign-in at a time. When you add another account, QuotaBar keeps the earlier access token in your macOS keychain or Windows Credential Manager.
 - **Cursor on Windows** also uses the Cursor app's own sign-in, so you don't need the CLI.
 - **Windsurf** (now called Devin) updates its cache only while it's running, so open it to get new numbers.

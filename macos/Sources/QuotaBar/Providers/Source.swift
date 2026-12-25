@@ -34,5 +34,5 @@ let sources: [Provider: Source] = [
     .claude: ClaudeSource(), .codex: CodexSource(), .cursor: CursorSource(),
     .antigravity: AntigravitySource(), .copilot: CopilotSource(),
     .windsurf: WindsurfSource(), .kiro: KiroSource(), .amp: AmpSource(), .grok: GrokSource(),
-    .kimi: KimiSource(), .glm: GLMSource(), .openCodeGo: OpenCodeGoSource(),
+    .kimi: KimiSource(), .workBuddy: WorkBuddySource(), .glm: GLMSource(), .openCodeGo: OpenCodeGoSource(),
 ]

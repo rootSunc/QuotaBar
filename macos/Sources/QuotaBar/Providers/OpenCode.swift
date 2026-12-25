@@ -34,11 +34,11 @@ struct OpenCodeGoSource: Source {
     private static func key() -> String? { OpenCode.key(["opencode-go", "opencode"], legacy: ["opencode-go"]) }
 
     func discover(_ settings: Settings) -> [Account] {
-        Self.key() == nil ? [] : [Account(provider: .openCodeGo, id: "default", label: L("Default account", "默认账户"), home: nil, isCurrent: true)]
+        (Self.key() == nil ? [] : [Account(provider: .openCodeGo, id: "default", label: L("Default account", "默认账户"), home: nil, isCurrent: true)]) + KeyStore.accounts(.openCodeGo, settings)
     }
 
     func remote(_ account: Account) -> FetchResult {
-        guard let key = Self.key() else { return .failed(.signedOut) }
+        guard let key = KeyStore.owns(account) ? KeyStore.read(account) : Self.key() else { return .failed(.signedOut) }
         let response = HTTP.send("https://opencode.ai/zen/go/v1/usage", headers: ["Authorization": "Bearer " + key, "Accept": "application/json"])
         guard response.status == 200 else { return HTTP.failure(response) }
         guard let reading = Self.parse(json(response.body), at: Date()) else { return .failed(.badFormat) }

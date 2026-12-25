@@ -10,14 +10,16 @@ QuotaBar 使用官方工具已经保存的登录。它不读取浏览器 cookie�
 |---|---|---|---|---|
 | Claude | 5 小时、每周 | `claude` | 可选的 Claude Code 插件，或 `claude -p /usage` | 支持 |
 | Codex | 你的套餐包含的窗口 | `codex` | 本机会话日志，或 `codex app-server` | 支持 |
-| Cursor | 每周、每月 | `cursor-agent` | `cursor.com` | 支持 |
+| Grok / Cursor | 每周、每月 | `cursor-agent` | `cursor.com` | 支持 |
 | Antigravity | Gemini 和 Claude/GPT 各自的 5 小时、每周 | `agy` | `agy usage` | 支持 |
 | GitHub Copilot | 每月 | `gh` | `api.github.com` | 支持 |
 | Windsurf 🧪 | 每天和每周，或每月 | Windsurf 应用 | 本机缓存，不联网 | 不支持 |
 | Kiro 🧪 | 每月 credits | `kiro-cli` | AWS（`GetUsageLimits`） | 不支持 |
 | Amp 🧪 | Amp Free 每天，或每月套餐 | `amp` | `amp usage` | 不支持 |
-| Grok 🧪 | 套餐的计费周期 | `grok` | `cli-chat-proxy.grok.com`，或 `grok usage` | 不支持 |
-| Kimi Code 🧪 | 5 小时、每周、每月 | `kimi`，或 OpenCode 里的密钥 | `api.kimi.com` | 不支持 |
+| Grok CLI 🧪 | 套餐的计费周期 | `grok` | `cli-chat-proxy.grok.com`，或 `grok usage` | 不支持 |
+| Kimi Code 🧪 | 5 小时、每周、每月 | `kimi`，或 OpenCode 里的密钥 | `api.kimi.com` | 可填多个密钥（macOS） |
+| WorkBuddy 🧪（macOS） | 暂无，只有 Token 用量 | WorkBuddy 应用 | 本机日志 | 国内版和国际版 |
+| CodeBuddy CLI 🧪（macOS） | credits | `codebuddy` | `codebuddy.cn` 或 `codebuddy.ai` | 不支持 |
 | GLM Coding Plan 🧪 | 5 小时、每周、MCP | OpenCode 或 Claude Code 里的密钥 | `api.z.ai` 或 `open.bigmodel.cn` | 显示找到的每个密钥 |
 | OpenCode Go 🧪 | 5 小时、每周、每月 | `opencode` | `opencode.ai` | 不支持 |
 
@@ -29,9 +31,28 @@ QuotaBar 使用官方工具已经保存的登录。它不读取浏览器 cookie�
 - 当前没在使用的账户：每 6 小时更新。
 - 点 ↻ 可以立即全部更新。
 
+## Token 用量（macOS）
+
+从本机日志统计的大致数字，不会发送到任何地方。
+
+| 工具 | 数据来源 |
+|---|---|
+| Claude Code | `~/.claude/projects` |
+| Codex | `~/.codex/sessions` |
+| Kimi Code 🧪 | `~/.kimi-code/sessions`、`~/.kimi/sessions` |
+| WorkBuddy、CodeBuddy CLI 🧪 | `~/.workbuddy`、`~/.workbuddy-ai`、`~/.codebuddy` |
+| Grok Bot | `~/.grok/agent-host-daemon/daemon.log` |
+
+- 合计包括新输入、缓存写入和输出。从缓存重读的上下文每次请求都会重发，数量远超其他部分，所以单独显示。
+- 首次统计近 30 天，日志不够久就从最早的日志算起。Codex 约一周后会压缩日志，Grok 只保留最近的日志，所以它们的记录开始得更晚，之后逐日累积。
+- 不包括 claude.ai 等网页上的聊天。
+
 ## 需要知道的
 
 - **Claude**：在菜单里选“连接 Claude Code 实时数据…”可安装插件，它只把已用百分比和重置时间写到本机。不装的话，Claude 只能不定时更新。
+- **Grok 和 Cursor** 在新套餐里共用一份每周额度，所以合并显示。Token 只统计 Grok Bot，编辑器没有在本机留下 token 记录。
+- **WorkBuddy** 5.6 起把登录加密。QuotaBar 不解密，所以看不到剩余额度。
+- **没有检测到？** 在 Mac 上用菜单里的“添加工具或账户”。Kimi Code、GLM 和 OpenCode Go 可以填 API 密钥，其他工具请用官方工具登录。
 - **Cursor** 同时只能登录一个账户。添加新账户时，QuotaBar 会把之前的 access token 存进 macOS 钥匙串或 Windows 凭据管理器。
 - Windows 上的 **Cursor** 也会使用 Cursor 应用自己的登录，不必安装 CLI。
 - **Windsurf**（现已改名 Devin）只在运行时更新缓存，打开它才有新数据。

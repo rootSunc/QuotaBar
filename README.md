@@ -19,7 +19,7 @@ Light enough to forget: on a Mac, under 20 MB of memory and 0.1% CPU.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/hero-en-dark.png">
-  <img src="docs/images/hero-en-light.png" width="820" alt="QuotaBar's menu bar item and panel with sample data: Claude 65%, Codex 85%, Cursor 70%, Antigravity 96%, Copilot unlimited">
+  <img src="docs/images/hero-en-light.png" width="820" alt="QuotaBar's menu bar item and panel with sample data: Claude 65%, Codex 85%, Grok / Cursor 70%, Antigravity 96%, Kimi Code 58%, WorkBuddy 1.4M tokens today">
 </picture>
 
 </div>
@@ -44,8 +44,9 @@ Hit a limit halfway through a task, while another plan you pay for reset half un
 
 - **Barely uses your computer.** On a Mac, it averages under 0.1% CPU and typically stays under 20 MB of memory. It wakes when a tool's files change, plus a light check every 5 minutes.
 - **Readable at a glance.** One bar per tool, plus your tightest quota by name.
+- **Token usage, too** (macOS). Roughly how many tokens Claude Code, Codex, Grok Bot, Kimi Code and WorkBuddy used today and over 7 and 30 days.
 - **Work and personal, together.** Click a tool to see all its accounts.
-- **Nothing to set up.** It finds the tools you're already signed in to.
+- **Nothing to set up.** It finds the tools you're already signed in to and shows only those. Add anything it misses from the menu.
 - **No browser cookies.** It uses only official tools' own sign-ins, commands and files.
 - **Native on both.** Swift and AppKit on macOS, C# and WinForms on Windows. No Electron. The Mac app is a 1 MB download.
 - **English and 简体中文.** Switch from the menu.
@@ -84,18 +85,23 @@ To build it yourself, see [Building from source](docs/building.md).
 |---|:-:|:-:|:-:|:-:|:-:|
 | **Claude** | ● | | ● | | ✓ |
 | **Codex** | ● | | ● | | ✓ |
-| **Cursor** | | | ● | ● | ✓ |
+| **Grok / Cursor** | | | ● | ● | ✓ |
 | **Antigravity** | ● | | ● | | ✓ |
 | **GitHub Copilot** | | | | ● | ✓ |
 | **Windsurf** 🧪 | | ● | ● | ● | |
 | **Kiro** 🧪 | | | | ● | |
 | **Amp** 🧪 | | ● | | ● | |
-| **Grok** 🧪 | | | ● | ● | |
+| **Grok CLI** 🧪 | | | ● | ● | |
 | **Kimi Code** 🧪 | ● | | ● | ● | |
+| **WorkBuddy** 🧪 | | | | | |
 | **GLM Coding Plan** 🧪 | ● | | ● | ● | ✓ |
 | **OpenCode Go** 🧪 | ● | | ● | ● | |
 
 Which quotas appear depends on your plan. [See where each number comes from.](docs/providers.md)
+
+The Cursor app is now called Grok Build, and newer plans share one weekly quota between Grok and Cursor, so they appear as one tool.
+
+WorkBuddy is supported on Mac only. Its sign-in is encrypted, so for now you see its token usage but not the quota left. Its sibling, CodeBuddy CLI, does show a quota.
 
 🧪 Not yet checked against a live subscription. If you have one, [tell us whether the numbers match](https://github.com/rootSunc/QuotaBar/issues).
 
@@ -104,6 +110,8 @@ Which quotas appear depends on your plan. [See where each number comes from.](do
 - **No telemetry, no QuotaBar server, no account.**
 - Your tokens go only to the service they belong to. QuotaBar never sees your passwords.
 - It saves only percentages, reset times, plan names, and account IDs and names. If you add a second Cursor account, the earlier token is kept in your macOS keychain or Windows Credential Manager.
+- On a Mac, it counts tokens from Claude Code, Codex, Grok Bot, Kimi Code and WorkBuddy logs on your computer. Those logs contain your conversations, but QuotaBar saves only daily totals, its position in each log, and the last request's ID. You can turn this off in the menu, which also deletes the totals.
+- API keys you add by hand are kept in your macOS keychain and sent only to the official service.
 - It asks GitHub for the latest version every 6 hours. You can turn this off in the menu.
 
 If QuotaBar saves you from a surprise limit, a ⭐ helps others find it.

@@ -2,6 +2,7 @@ import Foundation
 
 struct Settings: Codable {
     struct Saved: Codable { var id: String; var label: String }
+    struct SavedKey: Codable { var provider: Provider; var id: String; var label: String }
     struct Seen: Codable { var id: String; var since: Date }
 
     var names: [String: String] = [:]
@@ -17,6 +18,10 @@ struct Settings: Codable {
     var language: Language?
     /// 是否检查新版本；nil 为默认的开启
     var checksForUpdates: Bool?
+    /// 是否统计 Token 用量；nil 为默认的开启
+    var countsTokens: Bool?
+    /// 手动填写过密钥的账户，密钥本身在钥匙串里
+    var keys: [SavedKey]?
 
     private static let path = Paths.support + "/settings.json"
     static func load() -> Settings {

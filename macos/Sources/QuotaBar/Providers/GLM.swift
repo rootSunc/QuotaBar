@@ -25,11 +25,12 @@ struct GLMSource: Source {
 
     func discover(_ settings: Settings) -> [Account] {
         let found = unique(Self.logins().map { Account(provider: .glm, id: Self.id($0), label: $0.label, home: nil, isCurrent: false) })
-        return found.enumerated().map { index, account in var account = account; account.isCurrent = index == 0; return account }
+        return found.enumerated().map { index, account in var account = account; account.isCurrent = index == 0; return account } + KeyStore.accounts(.glm, settings)
     }
 
     func remote(_ account: Account) -> FetchResult {
-        guard let login = Self.logins().first(where: { Self.id($0) == account.id }) else { return .failed(.signedOut) }
+        let saved = KeyStore.owns(account) ? KeyStore.host(account).flatMap { host in Self.hosts.contains(host) ? KeyStore.read(account).map { Login(key: $0, host: host, label: "") } : nil } : nil
+        guard let login = saved ?? Self.logins().first(where: { Self.id($0) == account.id }) else { return .failed(.signedOut) }
         let response = HTTP.send("https://\(login.host)/api/monitor/usage/quota/limit", headers: ["Authorization": "Bearer " + login.key, "Accept": "application/json"])
         guard response.status == 200 else { return HTTP.failure(response) }
         let root = json(response.body)

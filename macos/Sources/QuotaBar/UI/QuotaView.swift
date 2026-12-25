@@ -1,25 +1,26 @@
 import AppKit
 
-/// 整个面板只有这一个自绘视图
-final class QuotaView: NSView {
-    static let width: CGFloat = 360
-    private static let margin: CGFloat = 16, header: CGFloat = 46, product: CGFloat = 52, line: CGFloat = 20, accountLine: CGFloat = 19, indent: CGFloat = 34
+/// 额度面板
+final class QuotaView: PanelView {
+    private static let product: CGFloat = 52, line: CGFloat = 20, accountLine: CGFloat = 19, indent: CGFloat = 34
 
     var rows: [Row] = []
     var isLoaded = true
     var isRefreshing = false
     /// 展开的产品。每次打开面板都从全部折叠开始
     var expanded = Set<Provider>()
-    /// 只在导出图片时使用
-    var background: NSColor?
-    var onMenu: ((NSView, NSPoint) -> Void)?
+    /// 是否显示进入 Token 用量面板的按钮
+    var showsTokens = true
+    var onTokens: () -> Void = {}
+    /// 今天的 Token 数。查不到额度的产品改为显示它
+    var tokensToday: [Provider: Int] = [:]
+    /// 没有检测到任何工具时，手动添加
+    var onAdd: (NSView, NSPoint) -> Void = { _, _ in }
+    private var addButton: NSRect? { sections.isEmpty && isLoaded ? NSRect(x: Self.margin, y: Self.header + 28, width: 160, height: 24) : nil }
     var onRefresh: () -> Void = {}
     var onResize: () -> Void = {}
-    private var icons: [Provider: NSImage] = [:]
-    private var menuButton: NSRect { NSRect(x: Self.width - Self.margin - 22, y: 11, width: 26, height: 24) }
     private var refreshButton: NSRect { menuButton.offsetBy(dx: -28, dy: 0) }
-
-    override var isFlipped: Bool { true }
+    private var tokensButton: NSRect { refreshButton.offsetBy(dx: -26, dy: 0) }
 
     private struct Section { var provider: Provider; var rows: [Row]; var y: CGFloat; var height: CGFloat }
     private var sections: [Section] {
@@ -36,44 +37,20 @@ final class QuotaView: NSView {
         }
     }
 
-    var contentHeight: CGFloat { sections.last.map { $0.y + $0.height + 4 } ?? Self.header + 44 }
+    override var contentHeight: CGFloat { sections.last.map { $0.y + $0.height + 4 } ?? Self.header + (isLoaded ? 66 : 44) }
 
     // MARK: 绘制
 
-    // 先画成位图再交给图层。直接用 draw(_:) 时系统会启用 GPU 绘制，瞬间多占约 70MB 内存。
-    override var wantsUpdateLayer: Bool { true }
-    override func updateLayer() {
-        let scale = window?.backingScaleFactor ?? 2
-        layer?.contentsScale = scale
-        layer?.contents = render(scale: scale)?.cgImage
-    }
-    override func viewDidChangeBackingProperties() { super.viewDidChangeBackingProperties(); needsDisplay = true }
-
-    override func viewDidChangeEffectiveAppearance() { super.viewDidChangeEffectiveAppearance(); needsDisplay = true }
-
-    func render(scale: CGFloat) -> NSBitmapImageRep? {
-        guard bounds.width > 0, bounds.height > 0,
-              let bitmap = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: Int(bounds.width * scale), pixelsHigh: Int(bounds.height * scale), bitsPerSample: 8, samplesPerPixel: 4,
-                                            hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0)?.retagging(with: .sRGB) else { return nil }
-        bitmap.size = bounds.size
-        guard let context = NSGraphicsContext(bitmapImageRep: bitmap)?.cgContext else { return nil }
-        context.translateBy(x: 0, y: bounds.height)
-        context.scaleBy(x: 1, y: -1)
-        NSGraphicsContext.saveGraphicsState()
-        NSGraphicsContext.current = NSGraphicsContext(cgContext: context, flipped: true)
-        effectiveAppearance.performAsCurrentDrawingAppearance { autoreleasepool { drawContent() } }
-        NSGraphicsContext.restoreGraphicsState()
-        return bitmap
-    }
-
-    private func drawContent() {
-        if let background { background.setFill(); bounds.fill() }
+    override func drawContent() {
         let left = Self.margin, right = Self.width - Self.margin, sections = sections
-        let titleWidth = text(L("AI Quotas", "AI 额度"), left, 14, 14, .semibold)
-        text("•••", menuButton.midX + 9, 15, 11, .bold, .secondaryLabelColor, alignRight: true)
+        let titleWidth = text(L("Quotas", "AI 额度"), left, 14, 14, .semibold)
+        drawMenuButton()
+        if showsTokens { symbol("chart.bar.fill", in: tokensButton, 12, .secondaryLabelColor) }
         symbol("arrow.clockwise", in: refreshButton, 12, isRefreshing ? .tertiaryLabelColor : .secondaryLabelColor)
-        overview(from: left + titleWidth + 12, to: refreshButton.minX - 4)
-        if sections.isEmpty { text(isLoaded ? L("No signed-in tools found. Add one from the ••• menu.", "没有找到已登录的服务，可从右上角菜单添加") : L("Loading…", "正在读取…"), left, Self.header + 8, 12, .regular, .secondaryLabelColor) }
+        overview(from: left + titleWidth + 12, to: (showsTokens ? tokensButton : refreshButton).minX - 4)
+        if sections.isEmpty { text(isLoaded ? L("No signed-in AI tools found on this Mac", "没有在本机检测到已登录的 AI 工具") : L("Loading…", "正在读取…"), left, Self.header + 8, 12, .regular, .secondaryLabelColor) }
+
+        if let addButton { text(L("Add a tool…", "手动添加…"), addButton.minX, addButton.minY + 4, 12, .medium, .controlAccentColor) }
 
         for section in sections {
             NSColor.separatorColor.setFill()
@@ -126,6 +103,9 @@ final class QuotaView: NSView {
         if let (window, used) = summary.headline {
             text("\(Int(used.rounded()))%", edge, y + 7, 15, .semibold, used >= 80 ? tint(used) : window.isIdle() ? .systemGreen : .labelColor, alignRight: true)
             detail = text(window.label + " · " + resetText(window), edge, y + 28, 10.5, .regular, .tertiaryLabelColor, alignRight: true, max: 160)
+        } else if let count = tokensToday[section.provider], !section.rows.contains(where: { $0.reading != nil }) {
+            text(short(count), edge, y + 7, 15, .semibold, alignRight: true)
+            detail = text(L("tokens today", "今天的 Token"), edge, y + 28, 10.5, .regular, .tertiaryLabelColor, alignRight: true)
         } else {
             let unlimited = section.rows.contains { $0.reading != nil }
             text(unlimited ? L("Unlimited", "不限量") : section.rows.contains { $0.error != nil } ? L("No data", "无数据") : L("Loading…", "正在读取…"), edge, y + 10, 12, .regular, .secondaryLabelColor, alignRight: true)
@@ -144,19 +124,8 @@ final class QuotaView: NSView {
         if summary.tags.isEmpty { text(section.rows.count == 1 ? section.rows[0].name : L("All good", "状态正常"), x, y + 28, 10.5, .regular, .tertiaryLabelColor, max: edge - detail - 8 - x) }
     }
 
-    /// 小字用的颜色：向正文颜色靠拢，浅色背景上也看得清
-    private func readable(_ color: NSColor) -> NSColor { color.blended(withFraction: 0.35, of: .labelColor) ?? color }
-
     private func resetText(_ window: Window) -> String {
         window.isExpired() ? L("Reset", "已重置") : window.isNotStarted() ? L("Not started", "未开始") : window.resetsAt.map { countdown($0) } ?? "—"
-    }
-
-    private func symbol(_ name: String, in frame: NSRect, _ size: CGFloat, _ color: NSColor) {
-        let style = NSImage.SymbolConfiguration(pointSize: size, weight: .semibold).applying(.init(paletteColors: [color]))
-        guard let image = NSImage(systemSymbolName: name, accessibilityDescription: nil)?.withSymbolConfiguration(style) else { return }
-        let side = image.size
-        image.draw(in: NSRect(x: frame.midX - side.width / 2, y: frame.midY - side.height / 2, width: side.width, height: side.height),
-                   from: .zero, operation: .sourceOver, fraction: 1, respectFlipped: true, hints: nil)
     }
 
     /// 左侧套餐和账户名，右侧数据时间或错误
@@ -192,79 +161,28 @@ final class QuotaView: NSView {
         text(expired ? L("Refresh", "待刷新") : resetText(window), right, y + 2, 10.5, ending ? .semibold : .regular, ending ? readable(.systemPurple) : .tertiaryLabelColor, alignRight: true)
     }
 
-    @discardableResult
-    private func text(_ string: String, _ x: CGFloat, _ y: CGFloat, _ size: CGFloat, _ weight: NSFont.Weight = .regular, _ color: NSColor = .labelColor,
-                      alignRight: Bool = false, max limit: CGFloat = 400) -> CGFloat {
-        let style = NSMutableParagraphStyle()
-        style.lineBreakMode = .byTruncatingTail
-        let line = NSAttributedString(string: string, attributes: [.font: NSFont.monospacedDigitSystemFont(ofSize: size, weight: weight), .foregroundColor: color, .paragraphStyle: style])
-        let natural = line.size(), width = min(ceil(natural.width), limit)
-        line.draw(with: NSRect(x: alignRight ? x - width : x, y: y, width: width, height: ceil(natural.height)), options: [.usesLineFragmentOrigin, .truncatesLastVisibleLine])
-        return width
-    }
-
-    /// 取本机已装 App 的图标，缩成 44px 再缓存；没装就画首字母
-    private func icon(_ provider: Provider) -> NSImage {
-        if let cached = icons[provider] { return cached }
-        let pixels = 44, side = NSRect(x: 0, y: 0, width: 22, height: 22)
-        let bitmap = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: pixels, pixelsHigh: pixels, bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true, isPlanar: false,
-                                      colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0)!
-        bitmap.size = side.size
-        NSGraphicsContext.saveGraphicsState()
-        NSGraphicsContext.current = NSGraphicsContext(bitmapImageRep: bitmap)
-        let names: [Provider: [String]] = [.claude: ["Claude"], .codex: ["Codex", "ChatGPT"], .cursor: ["Cursor"], .antigravity: ["Antigravity"],
-                                           .windsurf: ["Windsurf"], .kiro: ["Kiro"], .grok: ["Grok"], .kimi: ["Kimi"], .openCodeGo: ["OpenCode"]]
-        if let app = names[provider]?.map({ "/Applications/\($0).app" }).first(where: { FileManager.default.fileExists(atPath: $0) }) {
-            autoreleasepool { NSWorkspace.shared.icon(forFile: app).draw(in: side) }
-        } else {
-            NSColor(white: 0.42, alpha: 1).setFill()
-            NSBezierPath(roundedRect: side.insetBy(dx: 2, dy: 2), xRadius: 4.5, yRadius: 4.5).fill()
-            let letter = NSAttributedString(string: String(provider.name.prefix(1)), attributes: [.font: NSFont.systemFont(ofSize: 11, weight: .bold), .foregroundColor: NSColor.white])
-            letter.draw(at: NSPoint(x: 11 - letter.size().width / 2, y: 11 - letter.size().height / 2))
-        }
-        NSGraphicsContext.restoreGraphicsState()
-        let image = NSImage(size: side.size)
-        image.addRepresentation(bitmap)
-        icons[provider] = image
-        return image
-    }
-
     // MARK: 交互
 
-    override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
     override func mouseDown(with event: NSEvent) {
         let point = convert(event.locationInWindow, from: nil)
         if menuButton.contains(point) { onMenu?(self, NSPoint(x: menuButton.minX, y: menuButton.maxY + 4)) }
         else if refreshButton.contains(point) { onRefresh() }
+        else if let addButton, addButton.contains(point) { onAdd(self, NSPoint(x: addButton.minX, y: addButton.maxY)) }
+        else if showsTokens, tokensButton.contains(point) { onTokens() }
         else if let section = sections.first(where: { point.y >= $0.y && point.y < $0.y + Self.product }) { toggle(section.provider) }
     }
     private func toggle(_ provider: Provider) {
         if expanded.remove(provider) == nil { expanded.insert(provider) }
         onResize()
     }
-    override func rightMouseDown(with event: NSEvent) { onMenu?(self, convert(event.locationInWindow, from: nil)) }
 
     // MARK: 旁白
 
-    private final class Button: NSAccessibilityElement {
-        var action: () -> Void = {}
-        override func accessibilityPerformPress() -> Bool { action(); return true }
-    }
-
-    override func isAccessibilityElement() -> Bool { false }
     override func accessibilityChildren() -> [Any]? {
-        func button(_ label: String, _ frame: NSRect, _ action: @escaping () -> Void) -> Button {
-            let element = Button()
-            element.setAccessibilityRole(.button)
-            element.setAccessibilityLabel(label)
-            element.setAccessibilityParent(self)
-            element.setAccessibilityFrameInParentSpace(NSRect(x: frame.minX, y: bounds.height - frame.maxY, width: frame.width, height: frame.height))
-            element.action = action
-            return element
-        }
         let refresh = button(L("Refresh", "刷新"), refreshButton) { [weak self] in self?.onRefresh() }
-        let menu = button(L("Menu", "菜单"), menuButton) { [weak self] in if let self { onMenu?(self, NSPoint(x: menuButton.minX, y: menuButton.maxY + 4)) } }
-        return [refresh, menu] + sections.map { section in
+        let tokens = showsTokens ? [button(L("Token usage", "Token 用量"), tokensButton) { [weak self] in self?.onTokens() }] : []
+        let add = addButton.map { frame in [button(L("Add a tool", "手动添加"), frame) { [weak self] in if let self { onAdd(self, NSPoint(x: frame.minX, y: frame.maxY)) } }] } ?? []
+        return tokens + [refresh, accessibilityMenuButton()] + add + sections.map { section in
             let open = expanded.contains(section.provider)
             let element = button(section.provider.name + (open ? L(", expanded", "，已展开") : L(", collapsed", "，已折叠")), NSRect(x: 0, y: section.y, width: bounds.width, height: section.height)) { [weak self] in self?.toggle(section.provider) }
             element.setAccessibilityValue(section.rows.map { row in

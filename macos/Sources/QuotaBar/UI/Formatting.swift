@@ -14,3 +14,13 @@ func ago(_ date: Date, now: Date = Date()) -> String {
     if minutes < 1 { return L("just now", "刚刚") }
     return minutes < 60 ? L("\(minutes)m ago", "\(minutes) 分钟前") : minutes < 1440 ? L("\(minutes / 60)h ago", "\(minutes / 60) 小时前") : L("\(minutes / 1440)d ago", "\(minutes / 1440) 天前")
 }
+
+/// 大致的数量：950、12K、6.7M、30M、1.2B
+func short(_ count: Int) -> String {
+    var value = Double(count)
+    for unit in ["", "K", "M", "B"] {
+        if value < 999.5 || unit == "B" { return String(format: unit.isEmpty || value >= 9.95 ? "%.0f" : "%.1f", value) + unit }
+        value /= 1000
+    }
+    return ""
+}

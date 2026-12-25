@@ -8,7 +8,9 @@ struct KimiSource: Source {
         json(FileManager.default.contents(atPath: Paths.home + "/.kimi-code/credentials/kimi-code.json"))
     }
 
-    func discover(_ settings: Settings) -> [Account] {
+    func discover(_ settings: Settings) -> [Account] { detected() + KeyStore.accounts(.kimi, settings) }
+
+    private func detected() -> [Account] {
         if let token = Self.login()?["access_token"] as? String {
             let claims = jwtClaims(token)
             return [Account(provider: .kimi, id: claims?["user_id"] as? String ?? claims?["sub"] as? String ?? "default", label: L("Default account", "默认账户"), home: nil, isCurrent: true)]
@@ -18,7 +20,10 @@ struct KimiSource: Source {
 
     func remote(_ account: Account) -> FetchResult {
         let token: String
-        if account.id == "opencode" {
+        if KeyStore.owns(account) {
+            guard let key = KeyStore.read(account) else { return .failed(.signedOut) }
+            token = key
+        } else if account.id == "opencode" {
             guard let key = OpenCode.key(["kimi-for-coding"]) else { return .failed(.signedOut) }
             token = key
         } else {

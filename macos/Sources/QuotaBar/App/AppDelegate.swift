@@ -4,9 +4,11 @@ import ServiceManagement
 final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     let scheduler = Scheduler()
     private let updates = UpdateChecker()
+    private let tokens = TokenCounter()
     private var item: NSStatusItem!
     private var panel: NSPanel?
-    private var view: QuotaView?
+    private var view: PanelView?
+    private var glass: NSView?
     private var monitor: Any?
     private var clock: Timer?
     private var shown: StatusImage?
@@ -26,16 +28,37 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
         scheduler.onActivity = { [unowned self] in layout() }
         scheduler.start()
+        tokens.onChange = { [unowned self] in
+            layout()
+            if logging { print("tokens", tokens.isScanning ? "scanning" : "done", TokenStats.day(Date()), tokens.stats.total(days: 1).new) }
+        }
+        if scheduler.settings.countsTokens ?? true { tokens.start() }
+        installEditMenu()
         enableLoginItemOnce()
         updates.onChange = { [unowned self] in
             updateTitle()
             if logging { print("update", updates.available ?? "-") }
         }
         updates.start(enabled: scheduler.settings.checksForUpdates ?? true)
-        if CommandLine.arguments.contains("--open-panel") { DispatchQueue.main.asyncAfter(deadline: .now() + 1) { self.openPanel() } }
+        let opensTokens = CommandLine.arguments.contains("--open-tokens")
+        if opensTokens || CommandLine.arguments.contains("--open-panel") {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1) { self.openPanel(); if opensTokens { self.showTokens() } }
+        }
     }
 
     func applicationWillTerminate(_ notification: Notification) { scheduler.flush() }
+
+    /// 菜单栏应用没有主菜单，不加这几项就不能在输入框里用 ⌘V
+    private func installEditMenu() {
+        let edit = NSMenu(title: "Edit"), item = NSMenuItem(), main = NSMenu()
+        edit.addItem(withTitle: "Cut", action: #selector(NSText.cut(_:)), keyEquivalent: "x")
+        edit.addItem(withTitle: "Copy", action: #selector(NSText.copy(_:)), keyEquivalent: "c")
+        edit.addItem(withTitle: "Paste", action: #selector(NSText.paste(_:)), keyEquivalent: "v")
+        edit.addItem(withTitle: "Select All", action: #selector(NSText.selectAll(_:)), keyEquivalent: "a")
+        item.submenu = edit
+        main.addItem(item)
+        NSApp.mainMenu = main
+    }
 
     /// 首次从“应用程序”运行时默认开启登录时启动。dist 里的副本每次编译都会重建，不登记。
     private func enableLoginItemOnce() {
@@ -67,7 +90,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     // MARK: 面板
 
-    private func openPanel() {
+    private func openPanel(showingTokens: Bool = false) {
         let panel = NSPanel(contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: true)
         panel.level = .popUpMenu
         panel.isOpaque = false
@@ -86,23 +109,46 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         glass.layer?.masksToBounds = true
         panel.contentView = glass
 
-        let view = QuotaView()
-        view.autoresizingMask = [.width, .height]
-        view.onRefresh = { [unowned self] in scheduler.refresh(.manual) }
-        view.onResize = { [unowned self] in layout() }
-        view.onMenu = { [unowned self] view, point in makeMenu().popUp(positioning: nil, at: point, in: view) }
-        glass.addSubview(view)
         self.panel = panel
-        self.view = view
-        layout()
-        view.frame = NSRect(origin: .zero, size: panel.frame.size)
+        self.glass = glass
+        showingTokens ? showTokens() : showQuotas()
         panel.orderFrontRegardless()
 
         monitor = NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown]) { [weak self] _ in self?.closePanel() }
-        let clock = Timer(timeInterval: 30, repeats: true) { [weak self] _ in self?.view?.needsDisplay = true }   // 更新倒计时
+        let clock = Timer(timeInterval: 30, repeats: true) { [weak self] _ in   // 更新倒计时和用量
+            self?.view?.needsDisplay = true
+            if self?.view is TokenView { self?.tokens.refresh() }
+        }
         RunLoop.main.add(clock, forMode: .common)
         self.clock = clock
         scheduler.refresh(.open)
+    }
+
+    private func showQuotas() {
+        let view = QuotaView()
+        view.onRefresh = { [unowned self] in scheduler.refresh(.manual) }
+        view.onResize = { [unowned self] in layout() }
+        view.onTokens = { [unowned self] in showTokens() }
+        view.onAdd = { [unowned self] view, point in makeAddMenu().popUp(positioning: nil, at: point, in: view) }
+        show(view)
+    }
+
+    private func showTokens() {
+        let view = TokenView()
+        view.onBack = { [unowned self] in showQuotas() }
+        show(view)
+        tokens.refresh()
+    }
+
+    private func show(_ view: PanelView) {
+        guard let panel, let glass else { return }
+        view.autoresizingMask = [.width, .height]
+        view.onMenu = { [unowned self] view, point in makeMenu().popUp(positioning: nil, at: point, in: view) }
+        self.view?.removeFromSuperview()
+        self.view = view
+        glass.addSubview(view)
+        layout()
+        view.frame = NSRect(origin: .zero, size: panel.frame.size)
     }
 
     private func closePanel() {
@@ -110,6 +156,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         panel.orderOut(nil)
         self.panel = nil
         view = nil
+        glass = nil
         clock?.invalidate()
         clock = nil
         if let monitor { NSEvent.removeMonitor(monitor) }
@@ -119,9 +166,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     private func layout() {
         guard let panel, let view, let button = item.button, let window = button.window, let screen = (window.screen ?? NSScreen.main)?.visibleFrame else { return }
-        view.rows = scheduler.rows
-        view.isLoaded = scheduler.isLoaded
-        view.isRefreshing = scheduler.isRefreshing
+        if let view = view as? QuotaView {
+            view.rows = scheduler.rows
+            view.isLoaded = scheduler.isLoaded
+            view.isRefreshing = scheduler.isRefreshing
+            view.showsTokens = tokens.isEnabled
+            view.tokensToday = tokens.stats.today
+        } else if let view = view as? TokenView {
+            view.stats = tokens.stats
+            view.isScanning = tokens.isScanning
+        }
         let anchor = window.convertToScreen(button.convert(button.bounds, to: nil)), height = view.contentHeight
         let x = min(max(anchor.midX - QuotaView.width / 2, screen.minX + 8), screen.maxX - QuotaView.width - 8)
         let frame = NSRect(x: x, y: anchor.minY - 6 - height, width: QuotaView.width, height: height)
@@ -138,6 +192,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             menu.addItem(.separator())
         }
         add(menu, L("Refresh Now", "立即刷新")) { [unowned self] in scheduler.refresh(.manual) }
+        if tokens.isEnabled {
+            add(menu, L("Token Usage", "Token 用量")) { [unowned self] in panel == nil ? openPanel(showingTokens: true) : showTokens() }
+        }
         menu.addItem(.separator())
 
         let accounts = NSMenu()
@@ -151,10 +208,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         list.isEnabled = accounts.numberOfItems > 0
         menu.addItem(list)
 
-        let adding = NSMenu()
-        for provider in Provider.allCases where provider.canAddAccounts { add(adding, provider.name + "…") { [unowned self] in addAccount(provider) } }
-        let addItem = NSMenuItem(title: L("Add Account", "添加账户"), action: nil, keyEquivalent: "")
-        addItem.submenu = adding
+        let addItem = NSMenuItem(title: L("Add Tool or Account", "添加工具或账户"), action: nil, keyEquivalent: "")
+        addItem.submenu = makeAddMenu()
         menu.addItem(addItem)
 
         menu.addItem(.separator())
@@ -165,6 +220,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             add(menu, L("Launch at Login", "登录时启动"), checked: enabled) { [unowned self] in
                 do { try enabled ? SMAppService.mainApp.unregister() : SMAppService.mainApp.register() } catch { alert(L("Couldn't Change Login Item", "无法更改登录项"), error.localizedDescription) }
             }
+        }
+        let counting = tokens.isEnabled
+        add(menu, L("Count Token Usage", "统计 Token 用量"), checked: counting) { [unowned self] in
+            scheduler.settings.countsTokens = !counting
+            counting ? tokens.stop() : tokens.start()
+            if counting, view is TokenView { showQuotas() } else { layout() }
         }
         let checking = updates.isEnabled
         add(menu, L("Check for Updates Automatically", "自动检查更新"), checked: checking) { [unowned self] in
@@ -178,6 +239,23 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         menu.addItem(languageItem)
         menu.addItem(.separator())
         add(menu, L("Quit QuotaBar", "退出 QuotaBar")) { NSApp.terminate(nil) }
+        return menu
+    }
+
+    /// 检测到的工具可以再加账户；没检测到的列在下面，由用户手动添加
+    private func makeAddMenu() -> NSMenu {
+        let menu = NSMenu(), detected = Set(scheduler.allAccounts.map(\.provider))
+        func entries(_ provider: Provider) {
+            if provider.keyHosts.isEmpty { add(menu, provider.name + "…") { [unowned self] in addAccount(provider) } }
+            for (name, host) in provider.keyHosts { add(menu, name + "…") { [unowned self] in addKey(provider, name, host) } }
+        }
+        Provider.allCases.filter { detected.contains($0) && ($0.canAddAccounts || !$0.keyHosts.isEmpty) }.forEach(entries)
+        let missing = Provider.allCases.filter { !detected.contains($0) }
+        if !missing.isEmpty {
+            if menu.numberOfItems > 0 { menu.addItem(.separator()) }
+            menu.addItem(NSMenuItem(title: L("Not Detected on This Mac", "本机未检测到"), action: nil, keyEquivalent: ""))
+            missing.forEach(entries)
+        }
         return menu
     }
 
@@ -204,11 +282,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             scheduler.settings.names[key] = name.isEmpty ? nil : name
         }
         let saved = account.provider == .cursor && !account.isCurrent
-        if account.home != nil || saved {
+        if account.home != nil || saved || KeyStore.owns(account) {
             menu.addItem(.separator())
             add(menu, L("Remove…", "移除…")) { [unowned self] in
                 guard alert(L("Remove This Account?", "移除这个账户？"), L("This only deletes the sign-in saved by QuotaBar. Sign-ins elsewhere aren't affected.", "只会删除 QuotaBar 保存的这份登录，不影响其他位置的登录。"), buttons: [L("Remove", "移除"), L("Cancel", "取消")]) else { return }
                 AccountSetup.remove(account)
+                if KeyStore.owns(account) {
+                    KeyStore.delete(account)
+                    scheduler.settings.keys?.removeAll { $0.id == account.id && $0.provider == account.provider }
+                }
                 if saved { scheduler.settings.cursor.removeAll { $0.id == account.id } }
                 scheduler.rewatch()
                 scheduler.refresh(.timer)
@@ -241,7 +323,38 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     // MARK: 添加账户与 Claude 插件
 
+    /// 填写 API 密钥。先向官方接口查一次，被拒绝就不保存
+    private func addKey(_ provider: Provider, _ name: String, _ host: String?) {
+        let field = NSSecureTextField(string: "")
+        field.frame = NSRect(x: 0, y: 0, width: 300, height: 24)
+        field.placeholderString = L("API key", "API 密钥")
+        guard alert(L("Add \(name)", "添加 \(name)"), L("If you sign in with the official tool, QuotaBar finds it automatically. Otherwise, paste an API key from your plan. It's stored in your keychain and sent only to the official service.", "用官方工具登录后，QuotaBar 会自动识别。也可以在这里粘贴套餐的 API 密钥：只保存在钥匙串，只发给官方服务。"),
+                    field: field, buttons: [L("Add", "添加"), L("Cancel", "取消")]) else { return }
+        let key = field.stringValue.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard KeyStore.isValid(key) else { alert(L("Invalid Key", "密钥无效"), L("Check that you copied the whole key.", "请检查是否复制完整。")); return }
+        let account = Account(provider: provider, id: KeyStore.id(key, host: host), label: name, home: nil, isCurrent: true)
+        DispatchQueue.global(qos: .userInitiated).async {
+            let saved = KeyStore.save(key, account)
+            var problem = saved ? nil : L("Couldn't save the key to your keychain.", "无法把密钥保存到钥匙串。")
+            if saved, case .failed(let failure, _) = sources[provider]!.remote(account), failure == .signedOut || failure == .noPlan {
+                problem = failure == .signedOut ? L("The service rejected this key.", "服务拒绝了这个密钥。") : failure.text
+                KeyStore.delete(account)
+            }
+            DispatchQueue.main.async {
+                if let problem { self.alert(L("Couldn't Add \(name)", "无法添加 \(name)"), problem); return }
+                self.scheduler.settings.keys = (self.scheduler.settings.keys ?? []).filter { $0.id != account.id || $0.provider != provider } + [.init(provider: provider, id: account.id, label: name)]
+                self.scheduler.refresh(.timer)
+            }
+        }
+    }
+
     private func addAccount(_ provider: Provider) {
+        guard provider.canAddAccounts else {
+            if alert(L("\(provider.name) Wasn't Detected", "没有检测到 \(provider.name)"), L("Install the official \(provider.name) app or command-line tool and sign in. QuotaBar finds it automatically within 5 minutes, or when you click ↻.", "请安装官方的 \(provider.name) 应用或命令行工具并登录。QuotaBar 会在 5 分钟内自动识别，点 ↻ 可以立即检测。"), buttons: [L("Open Website", "打开官网"), L("Cancel", "取消")]) {
+                NSWorkspace.shared.open(URL(string: provider.website)!)
+            }
+            return
+        }
         guard alert(L("Add \(provider.name) Account", "添加 \(provider.name) 账户"), AccountSetup.explanation(provider), buttons: [L("Sign In in Terminal", "打开终端登录"), L("Cancel", "取消")]) else { return }
         if provider == .cursor {
             guard let saved = CursorSource.saveCurrent() else {

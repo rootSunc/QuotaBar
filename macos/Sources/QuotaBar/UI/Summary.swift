@@ -24,7 +24,7 @@ struct Summary {
         let idle = windows.filter { $0.isIdle(now) }
         if !idle.isEmpty { tags.append(Tag(kind: .idle, text: idle.count == 1 ? "\(idle[0].label) 0%" : L("\(idle.count) at 0%", "\(idle.count) 项 0%"))) }
         if windows.contains(where: { $0.isExpired(now) }) || rows.contains(where: \.isStale) { tags.append(Tag(kind: .problem, text: L("Needs refresh", "待刷新"))) }
-        else if rows.contains(where: { $0.error != nil }) { tags.append(Tag(kind: .problem, text: L("Check failed", "查询失败"))) }
+        else if rows.contains(where: { $0.error != nil && $0.error != .tokensOnly }) { tags.append(Tag(kind: .problem, text: L("Check failed", "查询失败"))) }
     }
 }
 

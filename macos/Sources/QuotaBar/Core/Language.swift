@@ -13,7 +13,7 @@ func L(_ english: String, _ chinese: String) -> String { Language.current == .en
 
 /// 查询失败的原因。保存原因而不是文字，切换语言后能立即换过来
 enum Failure: Equatable {
-    case missingTool(String), signedOut, queryFailed, timeout, badFormat, offline, limited, tooFrequent, noCopilot, noPlan, renew(String), status(Int)
+    case missingTool(String), signedOut, queryFailed, timeout, badFormat, offline, limited, tooFrequent, noCopilot, noPlan, tokensOnly, renew(String), status(Int)
 
     var text: String {
         switch self {
@@ -27,6 +27,7 @@ enum Failure: Equatable {
         case .tooFrequent: L("Too many checks", "查询过于频繁")
         case .noCopilot: L("No Copilot on this account", "该账户没有 Copilot")
         case .noPlan: L("No quota plan on this account", "该账户没有额度套餐")
+        case .tokensOnly: L("Quota not available yet, token usage only", "暂不支持额度，只有 Token 用量")
         case .renew(let name): L("Open \(name) to update", "打开 \(name) 后更新")
         case .status(let code): L("Server returned \(code)", "服务返回 \(code)")
         }

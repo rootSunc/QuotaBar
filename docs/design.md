@@ -40,28 +40,36 @@ Cursor 是唯一例外，见下。
 
 Cursor：导入时把当前 access token 存一份到 QuotaBar 自己的 Keychain 条目；切换登录后再导入下一个。不复制 refresh token。
 
+### Grok 与 Cursor
+SpaceX 于 2026 年 8 月收购 Cursor，11 月 30 日把 Cursor 应用改名为 Grok Build。新套餐里两者共用一份每周额度，所以合并为“Grok / Cursor”，代码里仍叫 `cursor`。旧的 Grok CLI 登录另列。
+
 ### 账户来源
+面板只显示检测到的账户；一个都没有时给出“手动添加”。
 1. **自动发现**：各 CLI 的默认登录、`gh` 的全部用户。
 2. **手动添加**：菜单“添加账户”→ 选服务 → 新建 `~/Library/Application Support/QuotaBar/accounts/<服务>/<id>/`，
    在终端里打开该服务的官方登录命令。QuotaBar 不接触密码。
+3. **手动填密钥**（macOS）：Kimi Code、GLM、OpenCode Go。先查询一次，被拒绝就不保存；密钥只在 QuotaBar 自己的钥匙串条目里。其余工具引导到官网，登录后自动识别。
 
 同一账户出现在多个目录时按 `id` 合并，优先使用 token 未过期的那份。
 
 ## 3. 菜单栏显示哪一项
 
-取所有 `inMenuBar` 账户、所有窗口里 `usedPercent` 最高的一项，在菜单栏右侧两行显示产品名和百分比。
-左侧每个产品一根竖条，高度为该产品 `inMenuBar` 账户里最高的一项；不限量的产品没有竖条。
+取所有 `inMenuBar` 账户、所有窗口里 `usedPercent` 最高的一项，在菜单栏显示它的百分比；产品名在悬停提示里。
+左侧每个产品一根竖条，高度为该产品 `inMenuBar` 账户里最高的一项；不限量的产品没有竖条。最多 4 根，取用得最多的。
 
 - 默认只有当前使用的账户参与，否则一个用满的闲置账户会让菜单栏一直停在 100%。可按账户开关。
 - 不限量的窗口不参与。
 - `resetsAt` 已过的旧读数不参与“最紧张”，按 0% 显示并标“待刷新”。
-- 80% 橙色，95% 红色。
+- 80% 橙色，95% 红色。菜单栏里只给最紧张的那根竖条上色，数字和其他竖条保持单色。
 
 ### 面板
 每次打开都按产品折叠。折叠行显示当前账户最紧张的窗口，标签汇总该产品所有账户的情况：
 - 0%（绿）：已用四舍五入为 0，或已过重置时间。重置时间仍在整个窗口之后的标“未开始”，用一次才开始计时。
 - 快重置（紫）：还有剩余，且 5 小时窗口剩不到 1 小时、每天剩不到 4 小时、每周剩不到 1 天、每月剩不到 3 天。
 - 快用完（橙）：≥ 80%。
+
+### Token 用量面板
+从额度面板标题栏的柱状图按钮或右键菜单进入，左上角返回。显示今天的合计、近 14 天柱状图，以及各产品今天、7 天、30 天的数量。口径见第 5 节。菜单栏图标不受影响。
 
 ### 登录时启动
 首次从 `/Applications` 运行时用 `SMAppService` 登记一次，之后以用户的选择为准。`dist/` 里的副本不登记。
@@ -104,17 +112,39 @@ Cursor：导入时把当前 access token 存一份到 QuotaBar 自己的 Keychai
 | Windsurf | — | 只读本机 `state.vscdb` 里的 `cachedPlanInfo`，不联网；以数据库修改时间作为数据时间，可能偏新 |
 | Kiro | `kiro-cli/data.sqlite3` | `GetUsageLimits`。用量含超额和赠送额度：减去超额，把赠送计入上限 |
 | Amp | 由 CLI 处理 | `amp usage` 的文字输出 |
-| Grok | `~/.grok/auth.json` | `cli-chat-proxy.grok.com/v1/billing`，过期时改用 `grok usage --json` |
+| Grok CLI | `~/.grok/auth.json` | `cli-chat-proxy.grok.com/v1/billing`，过期时改用 `grok usage --json` |
 | Kimi Code | `~/.kimi-code`，或 OpenCode 里的密钥 | `api.kimi.com/coding/v1/usages`。refresh token 只能用一次，不能代为续期 |
+| WorkBuddy | `workbuddy-desktop.info`，国际版为 `workbuddy-desktop-ai.info` | 5.6 起登录加密，不解密，只有 Token 用量。运行中的应用有一个未公开的本机接口，未使用 |
+| CodeBuddy CLI | `Tencent-Cloud.coding-copilot.info` | `/billing/meter/get-user-resource-summary`，只发往 `www.codebuddy.cn` 和 `www.codebuddy.ai`。没有重置时间；企业版未接 |
 | GLM | OpenCode 或 `~/.claude/settings.json` 里的密钥 | `/api/monitor/usage/quota/limit`，只发往 `api.z.ai` 和 `open.bigmodel.cn` |
 | OpenCode Go | `opencode.db`，旧版为 `auth.json` | `opencode.ai/zen/go/v1/usage` |
 
 不支持的：Gemini CLI（个人账户已停用，改用 Antigravity）；Devin 要读浏览器或桌面版的会话；Droid、Warp 要另外创建 API key。Augment 可通过 `auggie account status` 查询，尚未接入。
 
+### Token 用量（目前只有 macOS 版）
+
+只求大致准确，不折算金额，不按账户拆分（Claude 的日志不记录账户）。只读本机日志，不联网。
+
+| 产品 | 日志 | 每次请求的记录 |
+|---|---|---|
+| Claude Code | `projects/**/*.jsonl` | `message.usage` |
+| Codex | `sessions/**/*.jsonl` | `token_count` 事件的 `last_token_usage`，输入已含缓存 |
+| Kimi Code | `~/.kimi-code/sessions`，旧版 `~/.kimi/sessions` | `usage.record`；旧版为 `StatusUpdate`。输入不含缓存 |
+| WorkBuddy / CodeBuddy CLI | `~/.workbuddy`、`~/.workbuddy-ai`、`~/.codebuddy` 下的 `projects` | `providerData.rawUsage`，输入已含缓存 |
+| Grok Bot | `~/.grok/agent-host-daemon/daemon.log`，轮转为 `.1` | `Setting token details` 一行，输入已含缓存 |
+
+- **主数字 = 新输入 + 缓存写入 + 输出**，缓存读取单独显示。它每次请求都重算一遍，2026-12-25 当天是主数字的十几到七十倍，加进去会得出相反的比较结果。
+- **去重只看同一文件里相邻的记录**：Claude 一条回复写多行，直接累加是实际的 2.2 倍。分叉会话会把旧记录复制到新文件，这部分不处理，近 30 天多算约 0.5%。
+- 每个日志以 inode 记下读到的位置，和每日总数存在同一个文件 `tokens.json`，中途退出不会重复计算。
+- 额度面板打开时不额外读取；每 5 分钟读一次新增内容，用量面板打开时每 30 秒一次。
+- Codex 约 8 天前的日志会压缩成 `.zst`，系统没有解压接口，所以首次只能补到最近一周左右。面板会标出最早的日期。
+- 实测（2026-12-25，近 30 天约 6GB 日志）：首次 18 秒，常驻内存 19–20MB，与独立脚本的精确结果相差 1% 以内。
+- Grok CLI 的日志位置未核实；Grok 日志是内部调试输出，格式可能变动。
+
 ## 6. 安全
 
 - 读 CLI 的 Keychain 条目走 `/usr/bin/security`，token 只在内存中，只发给对应官方域名。
-- 磁盘缓存只有账户标签、百分比、重置时间，权限 0600。日志不写 token 和邮箱。
+- 磁盘缓存只有账户标签、百分比、重置时间，权限 0600。Token 统计要读含有对话的日志，只保存每日总数、日志的 inode 和位置、最后一次请求的 ID。日志不写 token 和邮箱。
 - 无遥测。每 6 小时向 GitHub 查询最新版本，有新版时在菜单栏显示蓝点；只提示，不自动下载。可在菜单里关闭。
 
 ## 7. 结构

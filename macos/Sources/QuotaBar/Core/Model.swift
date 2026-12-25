@@ -1,20 +1,21 @@
 import Foundation
 
 enum Provider: String, CaseIterable, Codable {
-    case claude, codex, cursor, antigravity, copilot, windsurf, kiro, amp, grok, kimi, glm, openCodeGo
+    case claude, codex, cursor, antigravity, copilot, windsurf, kiro, amp, grok, kimi, workBuddy, glm, openCodeGo
 
     var name: String {
         switch self {
         case .claude: "Claude"
         case .codex: "Codex"
-        case .cursor: "Cursor"
+        case .cursor: "Grok / Cursor"
         case .antigravity: "Antigravity"
         case .copilot: "Copilot"
         case .windsurf: "Windsurf"
         case .kiro: "Kiro"
         case .amp: "Amp"
-        case .grok: "Grok"
+        case .grok: "Grok CLI"
         case .kimi: "Kimi Code"
+        case .workBuddy: "WorkBuddy"
         case .glm: "GLM"
         case .openCodeGo: "OpenCode Go"
         }
@@ -32,11 +33,12 @@ enum Provider: String, CaseIterable, Codable {
         case .amp: "AM"
         case .grok: "GK"
         case .kimi: "KM"
+        case .workBuddy: "WB"
         case .glm: "GL"
         case .openCodeGo: "OC"
         }
     }
-    /// 能否在 QuotaBar 里添加更多账户。其余的只显示官方工具当前的登录
+    /// 能否在 QuotaBar 里登录更多账户
     var canAddAccounts: Bool { [.claude, .codex, .cursor, .antigravity, .copilot].contains(self) }
 }
 

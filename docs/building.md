@@ -13,6 +13,7 @@ make install   # build and copy to /Applications (quit QuotaBar first)
 make dmg       # build the universal installer
 make images    # regenerate the README images
 swift run QuotaBar --once                  # check every tool once and print the result
+swift run -c release QuotaBar --tokens     # count token usage from scratch and print it
 swift run QuotaBar --png <folder> --demo   # render the UI with sample data (add --zh for Chinese)
 ```
 
