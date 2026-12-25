@@ -15,7 +15,7 @@ Light enough to forget: on a Mac, about 30 MB of memory and 0.1% CPU.
 
 **[Download for Mac](https://github.com/rootSunc/QuotaBar/releases/latest/download/QuotaBar.dmg)** · **[Download for Windows](https://github.com/rootSunc/QuotaBar/releases/latest/download/QuotaBar-Setup.exe)** · [Supported tools](#supported-tools) · [Privacy](#privacy)
 
-**English** | [简体中文](README.zh-CN.md)
+**English** | [简体中文](README.zh-CN.md) | [日本語](README.ja.md) | [한국어](README.ko.md) | [Español](README.es.md)
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/hero-en-dark.png">
@@ -44,7 +44,7 @@ Hit a limit halfway through a task, while another plan you pay for reset half un
 
 - **Barely uses your computer.** On a Mac, it averages under 0.1% CPU and typically uses about 30 MB of memory. It wakes when a tool's files change, plus a light check every 5 minutes.
 - **Readable at a glance.** One bar per tool, plus your tightest quota by name.
-- **Token usage, too.** Roughly how many tokens Claude Code, Codex, Grok Bot, Kimi Code and WorkBuddy used today and over 7 and 30 days.
+- **Token usage, too.** Roughly how many tokens Claude Code, Codex, Grok / Cursor, Kimi Code and WorkBuddy used today and over 7 and 30 days.
 - **Work and personal, together.** Click a tool to see all its accounts.
 - **Nothing to set up.** It finds the tools you're already signed in to and shows only those. Add anything it misses from the menu.
 - **No browser cookies.** It uses only official tools' own sign-ins, commands and files.
@@ -111,6 +111,7 @@ WorkBuddy's sign-in is encrypted, so for now you see its token usage but not the
 - Your tokens go only to the service they belong to. QuotaBar never sees your passwords.
 - It saves only percentages, reset times, plan names, and account IDs and names. If you add a second Cursor account, the earlier token is kept in your macOS keychain or Windows Credential Manager.
 - It counts tokens from Claude Code, Codex, Grok Bot, Kimi Code and WorkBuddy logs on your computer. Those logs contain your conversations, but QuotaBar saves only daily totals, its position in each log, and the last request's ID. You can turn this off in the menu, which also deletes the totals.
+- For Cursor, it also asks `cursor.com` for your token usage once an hour, with the sign-in it already uses for your quota.
 - API keys you add by hand are kept in your macOS keychain or Windows Credential Manager and sent only to the official service.
 - It asks GitHub for the latest version every 6 hours. You can turn this off in the menu.
 

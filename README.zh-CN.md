@@ -15,7 +15,7 @@
 
 **[下载 Mac 版](https://github.com/rootSunc/QuotaBar/releases/latest/download/QuotaBar.dmg)** · **[下载 Windows 版](https://github.com/rootSunc/QuotaBar/releases/latest/download/QuotaBar-Setup.exe)** · [支持的工具](#支持的工具) · [隐私](#隐私)
 
-[English](README.md) | **简体中文**
+[English](README.md) | **简体中文** | [日本語](README.ja.md) | [한국어](README.ko.md) | [Español](README.es.md)
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/hero-zh-dark.png">
@@ -44,7 +44,7 @@
 
 - **几乎不占资源**：Mac 版平均 CPU 占用不到 0.1%，内存通常约 30 MB。只在工具的文件有变化时才工作，另外每 5 分钟做一次轻量检查。
 - **看一眼就够**：每个工具一根竖条，旁边写着最紧张的那个。
-- **还能看 token 用量**：Claude Code、Codex、Grok Bot、Kimi Code 和 WorkBuddy 今天、近 7 天、近 30 天大约用了多少 token。
+- **还能看 token 用量**：Claude Code、Codex、Grok / Cursor、Kimi Code 和 WorkBuddy 今天、近 7 天、近 30 天大约用了多少 token。
 - **工作和个人账户放在一起**：点一下工具，就能看到它的所有账户。
 - **不用设置**：自动检测本机已登录的工具，只显示检测到的。没检测到的可以从菜单手动添加。
 - **不读浏览器 cookie**：只用官方工具自己的登录、命令和文件。
@@ -113,6 +113,7 @@ WorkBuddy 的登录是加密的，所以目前只显示 Token 用量，看不到
 - token 只发给它所属的服务，QuotaBar 不接触你的密码。
 - 只保存百分比、重置时间、套餐名，以及账户 ID 和名称。添加第二个 Cursor 账户时，之前的 token 会存进 macOS 钥匙串或 Windows 凭据管理器。
 - 会读取本机的 Claude Code、Codex、Grok Bot、Kimi Code 和 WorkBuddy 日志来统计 token。日志里有对话内容，但 QuotaBar 只保存每天的总数、每个日志读到的位置和最后一次请求的 ID。可以在菜单里关闭，关闭时会删除这些数字。
+- Cursor 的 token 用量还会每小时向 `cursor.com` 查询一次，用的是查额度的同一份登录。
 - 手动填写的 API 密钥只存进 macOS 钥匙串或 Windows 凭据管理器，只发给对应的官方服务。
 - 每 6 小时向 GitHub 查询一次最新版本，可以在菜单里关闭。
 

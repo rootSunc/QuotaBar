@@ -1,5 +1,43 @@
+# Build output
 .build/
+.swiftpm/
+DerivedData/
 dist/
 bin/
 obj/
+TestResults/
+*.dmg
+*.dmg.sha256
+*-Setup.exe
+*-Setup.exe.sha256
+shared/claude-plugin/.claude-plugin/types/
+
+# Editors and per-user settings
+.idea/
+.vs/
+.vscode/
+xcuserdata/
+*.xcuserstate
+*.user
+*.suo
+*.swp
+
+# Local agent files
+.claude/worktrees/
+.claude/settings.local.json
+CLAUDE.local.md
+
+# Secrets and signing
+.env
+.env.*
+!.env.example
+*.p12
+*.pfx
+*.p8
+*.mobileprovision
+
+# System files and logs
 .DS_Store
+Thumbs.db
+Desktop.ini
+*.log

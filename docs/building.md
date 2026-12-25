@@ -45,6 +45,6 @@ windows/
   installer/          NSIS script
   scripts/            Build script and installer smoke test
 shared/claude-plugin/ Claude Code plugin used by both apps
-docs/                 Provider details, design notes (Chinese), images
+docs/                 Provider details, design notes, images
 VERSION               The version of both apps
 ```
