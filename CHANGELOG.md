@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- Added a token usage panel: approximate totals for Claude Code, Codex, Grok Bot, Kimi Code, WorkBuddy and CodeBuddy CLI over today, 7 days and 30 days. Open it from the chart button. On by default; turn it off in the menu.
+- Added a token usage panel: approximate totals for Claude Code, Codex, Grok / Cursor, Kimi Code, WorkBuddy and CodeBuddy CLI over today, 7 days and 30 days. Open it from the chart button. On by default; turn it off in the menu.
 - Added WorkBuddy (token usage only, because its sign-in is encrypted) and CodeBuddy CLI (quota and tokens).
 - Cursor is now shown as Grok / Cursor, since the two share one plan.
 - Tools that aren't detected can be added from the menu, with an API key for Kimi Code, GLM and OpenCode Go.

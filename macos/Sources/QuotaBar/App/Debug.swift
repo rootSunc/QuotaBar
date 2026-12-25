@@ -11,7 +11,7 @@ enum Debug {
             let start = Date(), stats = countTokens()
             print(String(format: "%.1fs", -start.timeIntervalSinceNow))
             for provider in stats.providers {
-                print("\(provider.name) tokens", [1, 7, 30].map { days in "\(days)d=" + short(stats.total(provider, days: days).new) + "+" + short(stats.total(provider, days: days).cached) + " cached" }.joined(separator: " "))
+                print("\(provider.name) tokens", [1, 7, 30].map { days in "\(days)d=" + short(stats.total(provider, days: days).total) + " (" + short(stats.total(provider, days: days).new) + " new)" }.joined(separator: " "))
             }
         } else { _ = query(quiet: false) }
     }
@@ -25,6 +25,8 @@ enum Debug {
     private static func countTokens() -> TokenStats {
         var stats = TokenStats()
         _ = stats.scan()
+        _ = stats.updateOfficial(fetch: CursorSource.usage)
+        stats.days = stats.merged
         return stats
     }
 
@@ -32,7 +34,7 @@ enum Debug {
         var stats = TokenStats()
         let millions: [(Provider, [Double])] = [(.claude, [18, 24, 14, 9, 3, 11, 16, 12, 8, 5, 2, 7, 13, 10]), (.codex, [7, 15, 12, 6, 0, 4, 9, 8, 3]), (.cursor, [2, 1, 3, 0, 0, 2]), (.kimi, [3, 5, 2, 4, 1]), (.workBuddy, [1.4, 0.8, 2.1, 0, 0.6, 1.2])]
         for (provider, values) in millions {
-            for (back, value) in values.enumerated() { stats.days[TokenStats.day(back: back), default: [:]][provider.rawValue] = Tokens(new: Int(value * 1e6), cached: Int(value * 19e6)) }
+            for (back, value) in values.enumerated() { stats.days[TokenStats.day(back: back), default: [:]][provider.rawValue] = Tokens(new: Int(value * 5e4), cached: Int(value * 95e4)) }
         }
         return stats
     }

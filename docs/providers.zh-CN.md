@@ -33,7 +33,7 @@ QuotaBar 使用官方工具已经保存的登录。它不读取浏览器 cookie�
 
 ## Token 用量
 
-从本机日志统计的大致数字，不会发送到任何地方。
+从本机日志统计的大致数字。只有 Grok / Cursor 会另外查询官方服务。
 
 | 工具 | 数据来源 |
 |---|---|
@@ -41,16 +41,16 @@ QuotaBar 使用官方工具已经保存的登录。它不读取浏览器 cookie�
 | Codex | `~/.codex/sessions` |
 | Kimi Code 🧪 | `~/.kimi-code/sessions`、`~/.kimi/sessions` |
 | WorkBuddy、CodeBuddy CLI 🧪 | `~/.workbuddy`、`~/.workbuddy-ai`、`~/.codebuddy` |
-| Grok Bot | `~/.grok/agent-host-daemon/daemon.log` |
+| Grok / Cursor | `cursor.com` 的每日用量，以及 Grok Bot 的 `~/.grok/agent-host-daemon/daemon.log` |
 
-- 合计包括新输入、缓存写入和输出。从缓存重读的上下文每次请求都会重发，数量远超其他部分，所以单独显示。
+- 合计包括输入、输出、缓存写入，以及从缓存重读的上下文。缓存部分通常占九成以上。
 - 首次统计近 30 天，日志不够久就从最早的日志算起。Codex 约一周后会压缩日志，Grok 只保留最近的日志，所以它们的记录开始得更晚，之后逐日累积。
 - 不包括 claude.ai 等网页上的聊天。
 
 ## 需要知道的
 
 - **Claude**：在菜单里选“连接 Claude Code 实时数据…”可安装插件，它只把已用百分比和重置时间写到本机。不装的话，Claude 只能不定时更新。
-- **Grok 和 Cursor** 在新套餐里共用一份每周额度，所以合并显示。Token 只统计 Grok Bot，编辑器没有在本机留下 token 记录。
+- **Grok 和 Cursor** 在新套餐里共用一份每周额度，所以合并显示。Token 每天取 `cursor.com` 和本机 Grok Bot 日志中较大的一个。实测账户换到新套餐后，`cursor.com` 不再列出新的用量，所以最近几天可能比官网少。
 - **WorkBuddy** 5.6 起把登录加密。QuotaBar 不解密，所以看不到剩余额度。
 - **没有检测到？** 用菜单里的“添加工具或账户”。Kimi Code、GLM 和 OpenCode Go 可以填 API 密钥，其他工具请用官方工具登录。
 - **Cursor** 同时只能登录一个账户。添加新账户时，QuotaBar 会把之前的 access token 存进 macOS 钥匙串或 Windows 凭据管理器。

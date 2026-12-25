@@ -104,6 +104,25 @@ final class TokenTests: XCTestCase {
         XCTAssertEqual(stats.total(.workBuddy, days: 1, now: now), Tokens(new: 468, cached: 2000), "同一步的两行只算一次")
     }
 
+    func testOfficialUsage() {
+        func event(_ time: Int, _ input: Int) -> String { #"{"timestamp":"\#(time)","tokenUsage":{"inputTokens":\#(input),"outputTokens":2,"cacheWriteTokens":3,"cacheReadTokens":1000}}"# }
+        let today = Int(now.timeIntervalSince1970) * 1000
+        var days: [String: Tokens] = [:]
+        let page = json(Data("{\"totalUsageEventsCount\":4,\"usageEventsDisplay\":[\(event(today, 5)),\(event(today, 10)),\(event(today - 86_400_000, 5)),{\"timestamp\":\"1\"}]}".utf8))!
+        XCTAssertEqual(CursorSource.add(page, to: &days), 4)
+        let day = TokenStats.day(now), before = TokenStats.day(back: 1, now: now)
+        XCTAssertEqual(days, [day: Tokens(new: 25, cached: 2000), before: Tokens(new: 10, cached: 1000)])
+
+        var stats = TokenStats()
+        stats.days = [day: ["cursor": Tokens(new: 30, cached: 5000)], before: ["cursor": Tokens(new: 1, cached: 1), "codex": Tokens(new: 7, cached: 0)]]
+        XCTAssertTrue(stats.updateOfficial(now: now) { _ in days })
+        XCTAssertEqual(stats.merged, [day: ["cursor": Tokens(new: 30, cached: 5000)], before: ["cursor": Tokens(new: 10, cached: 1000), "codex": Tokens(new: 7, cached: 0)]], "Each day uses the larger one")
+        XCTAssertFalse(stats.updateOfficial(now: now) { _ in nil })
+        XCTAssertEqual(stats.official, days, "A failed query keeps the old values")
+        XCTAssertTrue(stats.updateOfficial(now: now) { since in XCTAssertEqual(TokenStats.day(since), before); return [day: Tokens(new: 1, cached: 0)] })
+        XCTAssertEqual(stats.official, [day: Tokens(new: 1, cached: 0)], "Days read again use the new values")
+    }
+
     func testGrokMovesIntoCursor() {
         var stats = TokenStats()
         stats.days = ["2026-12-25": ["grok": Tokens(new: 3, cached: 1), "cursor": Tokens(new: 2, cached: 0)], "2026-12-24": ["codex": Tokens(new: 1, cached: 0)]]

@@ -63,6 +63,38 @@ final class CursorSource: Source {
         return .ok(reading)
     }
 
+    /// Daily token usage of the current account since `since`; nil when signed out or the query fails
+    static func usage(since: Date) -> [String: Tokens]? {
+        guard let token = currentToken(), let user = subject(token)?.addingPercentEncoding(withAllowedCharacters: .alphanumerics) else { return nil }
+        let headers = ["Cookie": "WorkosCursorSessionToken=\(user)%3A%3A\(token)", "Origin": "https://cursor.com", "Content-Type": "application/json"]
+        var days: [String: Tokens] = [:], read = 0
+        for page in 1...50 {   // 1000 events per page; the limit is only a safeguard
+            let body = #"{"teamId":0,"startDate":"\#(Int(since.timeIntervalSince1970 * 1000))","endDate":"\#(Int(Date().timeIntervalSince1970 * 1000))","page":\#(page),"pageSize":1000}"#
+            let more: Bool? = autoreleasepool {
+                let response = HTTP.send("https://cursor.com/api/dashboard/get-filtered-usage-events", method: "POST", headers: headers, body: Data(body.utf8))
+                guard response.status == 200, let root = json(response.body) else { return nil }
+                let count = add(root, to: &days)
+                read += count
+                return count > 0 && read < Int(number(root["totalUsageEventsCount"]) ?? 0)
+            }
+            guard let more else { return nil }
+            if !more { break }
+        }
+        return days
+    }
+
+    /// Adds one page of events to the daily usage and returns the number of events
+    static func add(_ root: JSON, to days: inout [String: Tokens]) -> Int {
+        let events = root["usageEventsDisplay"] as? [JSON] ?? []
+        for event in events {
+            guard let time = number(event["timestamp"]), let usage = event["tokenUsage"] as? JSON else { continue }
+            func count(_ name: String) -> Int { max(0, Int(number(usage[name]) ?? 0)) }
+            days[TokenStats.day(Date(timeIntervalSince1970: time / 1000)), default: Tokens()] = (days[TokenStats.day(Date(timeIntervalSince1970: time / 1000))] ?? Tokens())
+                + Tokens(new: count("inputTokens") + count("cacheWriteTokens") + count("outputTokens"), cached: count("cacheReadTokens"))
+        }
+        return events.count
+    }
+
     /// 两个接口是两份不同的额度：前者是当前计费周期（现为每周），后者是每月
     static func parse(period: JSON?, summary: JSON?, at: Date) -> Reading? {
         var windows: [Window] = []

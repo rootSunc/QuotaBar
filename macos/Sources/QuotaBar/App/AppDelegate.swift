@@ -30,7 +30,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         scheduler.start()
         tokens.onChange = { [unowned self] in
             layout()
-            if logging { print("tokens", tokens.isScanning ? "scanning" : "done", TokenStats.day(Date()), tokens.stats.total(days: 1).new) }
+            if logging { print("tokens", tokens.isScanning ? "scanning" : "done", TokenStats.day(Date()), tokens.stats.total(days: 1).total) }
         }
         if scheduler.settings.countsTokens ?? true { tokens.start() }
         installEditMenu()

@@ -1,12 +1,15 @@
 using System.Security.Cryptography;
 using System.Text;
+using System.Text.Json.Serialization;
 
 namespace QuotaBar;
 
 /// Token 数量，只求大致准确。New 是新处理的：输入（未命中缓存）+ 缓存写入 + 输出；
-/// Cached 是从缓存重读的上下文，每次请求都重读一遍，量大得多，所以不计入主数字
+/// Cached is context re-read from the cache. Every request reads it again, so it is most of the total
 public readonly record struct Tokens(long New, long Cached)
 {
+    /// The main number in the UI, counted the same way as the vendors' own sites
+    [JsonIgnore] public long All => New + Cached;
     public static Tokens operator +(Tokens a, Tokens b) => new(a.New + b.New, a.Cached + b.Cached);
 }
 
@@ -36,11 +39,28 @@ public sealed class TokenStats
     public Dictionary<string, Cursor> Files { get; set; } = [];
     private static string Id(string path) => Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(path)))[..16];
 
+    /// Daily usage from Cursor's official records, and when it was last read. Local logs cover only Grok Bot and aren't kept for long
+    public Dictionary<string, Tokens> Official { get; set; } = [];
+    public DateTimeOffset OfficialAt { get; set; }
+
     public const int Span = 30;
+
+    /// fetch returns daily usage since a given time, or null on failure. Only the last day already read is read again
+    public bool UpdateOfficial(DateTimeOffset now, Func<DateTimeOffset, Dictionary<string, Tokens>?> fetch)
+    {
+        var oldest = now.ToLocalTime().Date.AddDays(1 - Span);
+        var last = OfficialAt == default ? oldest : OfficialAt.ToLocalTime().Date.AddDays(-1);
+        var since = last > oldest ? last : oldest;
+        if (fetch(new DateTimeOffset(since)) is not { } found) return false;
+        foreach (var (day, tokens) in Official)
+            if (string.CompareOrdinal(day, Day(oldest)) >= 0 && string.CompareOrdinal(day, Day(since)) < 0) found.TryAdd(day, tokens);
+        (Official, OfficialAt) = (found, now);
+        return true;
+    }
 
     /// 从今天往前数第 back 天
     public static string Day(int back, DateTimeOffset now) => Day(now.ToLocalTime().Date.AddDays(-back));
-    private static string Day(DateTime date) => date.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
+    public static string Day(DateTime date) => date.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
 
     // 查询
 
@@ -55,10 +75,19 @@ public sealed class TokenStats
     }
     public List<Provider> Providers => ProviderInfo.All.Where(provider => Days.Values.Any(day => day.ContainsKey(provider))).ToList();
     /// 有记录的产品今天的数量，没用过的为 0
-    public Dictionary<Provider, long> Today(DateTimeOffset now) => Providers.ToDictionary(provider => provider, provider => Total(provider, 1, now).New);
+    public Dictionary<Provider, long> Today(DateTimeOffset now) => Providers.ToDictionary(provider => provider, provider => Total(provider, 1, now).All);
     public string? FirstDay(Provider provider) => Days.Where(day => day.Value.ContainsKey(provider)).Min(day => day.Key);
-    /// 只含每天的数字，可以交给其他线程
-    public TokenStats Snapshot() => new() { Days = Days.ToDictionary(day => day.Key, day => new Dictionary<Provider, Tokens>(day.Value)) };
+    /// A copy for the UI with only the daily numbers. Each day uses the larger of the local and official totals, so usage in both isn't counted twice
+    public TokenStats Snapshot()
+    {
+        var days = Days.ToDictionary(day => day.Key, day => new Dictionary<Provider, Tokens>(day.Value));
+        foreach (var (name, tokens) in Official)
+        {
+            if (!days.TryGetValue(name, out var day)) days[name] = day = [];
+            if (tokens.All > day.GetValueOrDefault(Provider.Cursor).All) day[Provider.Cursor] = tokens;
+        }
+        return new() { Days = days };
+    }
 
     // 读日志
 

@@ -68,7 +68,7 @@ public sealed class TokenTests : IDisposable
         ScanClaude("a");
         Assert.Equal([20L, 40, 60], new[] { 1, 7, 30 }.Select(days => stats.Total(null, days, Now).New));
         Assert.Equal(TokenStats.Day(29, Now), stats.FirstDay(Provider.Claude));
-        Assert.Equal(20, stats.Today(Now)[Provider.Claude]);
+        Assert.Equal(120, stats.Today(Now)[Provider.Claude]);
     }
 
     [Fact]
@@ -110,6 +110,27 @@ public sealed class TokenTests : IDisposable
         Add("b", Step(1, 1) + Step(2, 1) + Step(3, 2));   // 同一步的两行只算一次
         Scan(Provider.WorkBuddy, "\"rawUsage\"", TokenLogs.Buddy, "b");
         Assert.Equal(new Tokens(468, 2000), Today(Provider.WorkBuddy));
+    }
+
+    [Fact]
+    public void OfficialUsage()
+    {
+        var today = Now.ToUnixTimeMilliseconds();
+        string Event(long time, int input) => $$$$$$"""{"timestamp":"{{{{{{time}}}}}}","tokenUsage":{"inputTokens":{{{{{{input}}}}}},"outputTokens":2,"cacheWriteTokens":3,"cacheReadTokens":1000}}""";
+        var days = new Dictionary<string, Tokens>();
+        var page = Json.Parse("{\"usageEventsDisplay\":[" + string.Join(",", Event(today, 5), Event(today, 10), Event(today - 86_400_000, 5), "{\"timestamp\":\"1\"}") + "]}")!;
+        Assert.Equal(4, CursorSource.AddUsage(page, days));
+        string day = TokenStats.Day(0, Now), before = TokenStats.Day(1, Now);
+        Assert.Equal((new Tokens(25, 2000), new Tokens(10, 1000)), (days[day], days[before]));
+
+        stats.Days = new() { [day] = new() { [Provider.Cursor] = new(30, 5000) }, [before] = new() { [Provider.Cursor] = new(1, 1), [Provider.Codex] = new(7, 0) } };
+        Assert.True(stats.UpdateOfficial(Now, _ => new(days)));
+        var shown = stats.Snapshot();
+        Assert.Equal((new Tokens(30, 5000), new Tokens(10, 1000), new Tokens(7, 0)), (shown.Days[day][Provider.Cursor], shown.Days[before][Provider.Cursor], shown.Days[before][Provider.Codex]));   // Each day uses the larger one
+        Assert.False(stats.UpdateOfficial(Now, _ => null));
+        Assert.Equal(days, stats.Official);   // A failed query keeps the old values
+        Assert.True(stats.UpdateOfficial(Now, since => { Assert.Equal(before, TokenStats.Day(since.Date)); return new() { [day] = new(1, 0) }; }));
+        Assert.Equal(new Tokens(1, 0), Assert.Single(stats.Official).Value);   // Days read again use the new values
     }
 
     /// 完整走一遍：找到日志、统计、保存、重启后接着读、关闭后删除

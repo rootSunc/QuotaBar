@@ -33,7 +33,7 @@ QuotaBar uses the sign-ins your official tools already saved. It never reads bro
 
 ## Token usage
 
-Approximate counts, read from logs on your computer. Nothing is sent anywhere.
+Approximate counts, read from logs on your computer. Only Grok / Cursor also asks the official service.
 
 | Tool | Source |
 |---|---|
@@ -41,16 +41,16 @@ Approximate counts, read from logs on your computer. Nothing is sent anywhere.
 | Codex | `~/.codex/sessions` |
 | Kimi Code 🧪 | `~/.kimi-code/sessions`, `~/.kimi/sessions` |
 | WorkBuddy, CodeBuddy CLI 🧪 | `~/.workbuddy`, `~/.workbuddy-ai`, `~/.codebuddy` |
-| Grok Bot | `~/.grok/agent-host-daemon/daemon.log` |
+| Grok / Cursor | Daily usage from `cursor.com`, and Grok Bot's `~/.grok/agent-host-daemon/daemon.log` |
 
-- Totals are new input, cache writes and output. Context re-read from the cache is shown separately, because it's re-sent with every request and would dwarf everything else.
+- Totals include input, output, cache writes and context re-read from the cache. The cached part is usually over 90%.
 - The first count covers the last 30 days, or as far back as the logs go. Codex compresses logs after about a week and Grok keeps only recent ones, so their history starts later and builds up from there.
 - Chats on claude.ai and other websites aren't included.
 
 ## Good to know
 
 - **Claude:** choose **Connect Claude Code Live Data…** in the menu to install the plugin. It writes only your usage percentages and reset times to your computer. Without it, Claude updates only occasionally.
-- **Grok and Cursor** share one weekly quota on newer plans, so they appear together. Token counts cover Grok Bot only, because the editor doesn't keep them on your computer.
+- **Grok and Cursor** share one weekly quota on newer plans, so they appear together. Token counts take the larger of `cursor.com` and this computer's Grok Bot log for each day. In our testing, `cursor.com` stopped listing usage once an account moved to a newer plan, so recent days can be lower than the official page.
 - **WorkBuddy** 5.6 and later encrypts its sign-in. QuotaBar doesn't decrypt it, so the quota isn't available.
 - **Not detected?** Use **Add Tool or Account** in the menu. Kimi Code, GLM and OpenCode Go accept an API key; for other tools, sign in with the official one.
 - **Cursor** allows one sign-in at a time. When you add another account, QuotaBar keeps the earlier access token in your macOS keychain or Windows Credential Manager.

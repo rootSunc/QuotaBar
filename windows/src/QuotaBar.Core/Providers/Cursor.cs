@@ -45,10 +45,44 @@ public sealed class CursorSource : Source
         return found;
     }
 
+    private static Dictionary<string, string> Headers(string id, string token) => new() { ["Cookie"] = $"WorkosCursorSessionToken={Uri.EscapeDataString(id)}%3A%3A{token}", ["Origin"] = "https://cursor.com" };
+
+    /// Daily token usage of the current account since `since`; null when signed out or the query fails
+    public static Dictionary<string, Tokens>? Usage(DateTimeOffset since)
+    {
+        if ((Cli() ?? App()) is not { } login) return null;
+        var days = new Dictionary<string, Tokens>();
+        var read = 0;
+        for (var page = 1; page <= 50; page++)   // 1000 events per page; the limit is only a safeguard
+        {
+            var body = $$"""{"teamId":0,"startDate":"{{since.ToUnixTimeMilliseconds()}}","endDate":"{{DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()}}","page":{{page}},"pageSize":1000}""";
+            var response = Http.Send("https://cursor.com/api/dashboard/get-filtered-usage-events", Headers(login.Id, login.Token), body);
+            if (response.Status != 200 || Parse(response.Body) is not { } root) return null;
+            var count = AddUsage(root, days);
+            read += count;
+            if (count == 0 || !(read < Num(root["totalUsageEventsCount"]))) break;
+        }
+        return days;
+    }
+
+    /// Adds one page of events to the daily usage and returns the number of events
+    public static int AddUsage(JsonObject root, Dictionary<string, Tokens> days)
+    {
+        var events = List(root["usageEventsDisplay"]).ToList();
+        foreach (var item in events)
+        {
+            if (EpochDate(Num(item["timestamp"]) / 1000) is not { } at || Obj(item["tokenUsage"]) is not { } usage) continue;
+            long Count(string name) => (long)Math.Clamp(Num(usage[name]) ?? 0, 0, 1e15);
+            var day = TokenStats.Day(at.ToLocalTime().Date);
+            days[day] = days.GetValueOrDefault(day) + new Tokens(Count("inputTokens") + Count("cacheWriteTokens") + Count("outputTokens"), Count("cacheReadTokens"));
+        }
+        return events.Count;
+    }
+
     public override FetchResult Remote(Account account)
     {
         if (!tokens.TryGetValue(account.Id, out var token)) return Failure.SignedOut;
-        var headers = new Dictionary<string, string> { ["Cookie"] = $"WorkosCursorSessionToken={Uri.EscapeDataString(account.Id)}%3A%3A{token}", ["Origin"] = "https://cursor.com" };
+        var headers = Headers(account.Id, token);
         var period = Http.Send("https://cursor.com/api/dashboard/get-current-period-usage", headers, "{}");
         if (period.Status != 200) return Http.Problem(period);
         var summary = Http.Send("https://cursor.com/api/usage-summary", headers);

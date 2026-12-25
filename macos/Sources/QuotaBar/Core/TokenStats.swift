@@ -4,8 +4,10 @@ import Foundation
 struct Tokens: Codable, Equatable {
     /// 新处理的：输入（未命中缓存）+ 缓存写入 + 输出
     var new = 0
-    /// 从缓存重读的上下文。每次请求都重读一遍，量大得多，所以不计入主数字
+    /// Context re-read from the cache. Every request reads it again, so it is most of the total
     var cached = 0
+    /// The main number in the UI, counted the same way as the vendors' own sites
+    var total: Int { new + cached }
 
     static func + (a: Tokens, b: Tokens) -> Tokens { Tokens(new: a.new + b.new, cached: a.cached + b.cached) }
 }
@@ -43,7 +45,29 @@ struct TokenStats: Codable {
     /// 以 inode 为键：日志轮转、归档时改名不影响
     var files: [String: Cursor] = [:]
 
+    /// Daily usage from Cursor's official records, and when it was last read. Local logs cover only Grok Bot and aren't kept for long
+    var official: [String: Tokens]?
+    var officialAt: Date?
+
     static let span = 30
+
+    /// Each day uses the larger of the local and official totals, so usage in both isn't counted twice
+    var merged: [String: [String: Tokens]] {
+        var result = days
+        for (day, tokens) in official ?? [:] where tokens.total > result[day]?[Provider.cursor.rawValue]?.total ?? 0 { result[day, default: [:]][Provider.cursor.rawValue] = tokens }
+        return result
+    }
+
+    /// `fetch` returns daily usage since a given time, or nil on failure. Only the last day already read is read again
+    mutating func updateOfficial(now: Date = Date(), fetch: (Date) -> [String: Tokens]?) -> Bool {
+        let calendar = Calendar(identifier: .gregorian), oldest = calendar.date(byAdding: .day, value: 1 - Self.span, to: now)!
+        let since = calendar.startOfDay(for: max(oldest, officialAt?.addingTimeInterval(-86400) ?? .distantPast))
+        guard let found = fetch(since) else { return false }
+        let kept = (official ?? [:]).filter { $0.key >= Self.day(oldest) && $0.key < Self.day(since) }
+        official = kept.merging(found) { $1 }
+        officialAt = now
+        return true
+    }
 
     static func day(_ date: Date) -> String {
         let parts = Calendar(identifier: .gregorian).dateComponents([.year, .month, .day], from: date)
@@ -71,7 +95,7 @@ struct TokenStats: Codable {
         }
     }
     /// 有记录的产品今天的数量，没用过的为 0
-    var today: [Provider: Int] { Dictionary(uniqueKeysWithValues: providers.map { ($0, total($0, days: 1).new) }) }
+    var today: [Provider: Int] { Dictionary(uniqueKeysWithValues: providers.map { ($0, total($0, days: 1).total) }) }
     var providers: [Provider] { Provider.allCases.filter { provider in days.values.contains { $0[provider.rawValue] != nil } } }
     func firstDay(_ provider: Provider) -> String? { days.filter { $0.value[provider.rawValue] != nil }.keys.min() }
 
@@ -262,7 +286,7 @@ func grokTokens(_ line: Data) -> TokenSample? {
 
 // MARK: 后台统计
 
-/// 每 5 分钟读一次新增的日志，不联网。与额度查询互不影响；`stats` 只在主线程使用
+/// Reads new log entries every 5 minutes and, when signed in to Cursor, its official records once an hour. Independent of quota queries; use `stats` only on the main thread
 final class TokenCounter {
     private(set) var stats = TokenStats()
     private(set) var isEnabled = false
@@ -272,6 +296,7 @@ final class TokenCounter {
     private static let path = Paths.support + "/tokens.json"
     private let queue = DispatchQueue(label: "quota.tokens", qos: .utility)
     private var saved = TokenStats()   // 只在 queue 上使用
+    private var askedAt = Date.distantPast   // Last official query, including failed ones. Used only on queue
     private var timer: Timer?
     private var again = false          // 读取期间又收到请求，读完再来一次
     private let lock = NSLock()
@@ -322,11 +347,16 @@ final class TokenCounter {
                 if -lastSave.timeIntervalSinceNow > 15 { self.save($0); lastSave = Date() }
             })
             if changed { autoreleasepool { self.save(stats) } }
-            let result = self.saved
+            let now = Date()
+            if !self.isStopped, now.timeIntervalSince(max(self.askedAt, stats.officialAt ?? .distantPast)) >= 3600 {
+                self.askedAt = now
+                if stats.updateOfficial(now: now, fetch: CursorSource.usage) { autoreleasepool { self.save(stats) } }
+            }
+            let days = self.saved.merged
             malloc_zone_pressure_relief(nil, 0)
             DispatchQueue.main.async {
                 self.isScanning = false
-                self.stats.days = result.days
+                self.stats.days = days
                 self.onChange()
                 if self.again { self.again = false; self.refresh() }
             }
@@ -340,7 +370,7 @@ final class TokenCounter {
     }
 
     private func publish(_ stats: TokenStats) {
-        let days = stats.days
+        let days = stats.merged
         DispatchQueue.main.async { self.stats.days = days; self.onChange() }
     }
 }

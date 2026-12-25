@@ -61,7 +61,7 @@ internal static class Debug
             {
                 var name = TokenStats.Day(back, now);
                 if (!stats.Days.TryGetValue(name, out var day)) stats.Days[name] = day = [];
-                day[provider] = new((long)(value * 1e6), (long)(value * 19e6));
+                day[provider] = new((long)(value * 5e4), (long)(value * 95e4));
             }
         return stats;
     }

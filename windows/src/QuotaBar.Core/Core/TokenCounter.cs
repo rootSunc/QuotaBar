@@ -2,7 +2,7 @@ using System.Diagnostics;
 
 namespace QuotaBar;
 
-/// 每 5 分钟读一次新增的日志，不联网。与额度查询互不影响；公开的成员只在界面线程使用
+/// Reads new log entries every 5 minutes and, when signed in to Cursor, its official records once an hour. Independent of quota queries; use public members only on the UI thread
 public sealed class TokenCounter(Action<Action> post) : IDisposable
 {
     public TokenStats Stats { get; private set; } = new();
@@ -13,6 +13,7 @@ public sealed class TokenCounter(Action<Action> post) : IDisposable
     private static string File => Path.Combine(Paths.Support, "tokens.json");
     private Task last = Task.CompletedTask;
     private TokenStats saved = new();   // 只在后台任务里使用
+    private DateTimeOffset asked;       // Last official query, including failed ones. Used only in the background task
     private CancellationTokenSource stop = new();
     private Timer? timer;
     private bool again;                 // 读取期间又收到请求，读完再来一次
@@ -77,6 +78,12 @@ public sealed class TokenCounter(Action<Action> post) : IDisposable
             }
             catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
             if (changed && !cancel.IsCancellationRequested) Files.Save(File, saved);
+            var now = DateTimeOffset.UtcNow;
+            if (!cancel.IsCancellationRequested && (now - asked).TotalHours >= 1 && (now - saved.OfficialAt).TotalHours >= 1)
+            {
+                asked = now;
+                if (saved.UpdateOfficial(now, CursorSource.Usage) && !cancel.IsCancellationRequested) Files.Save(File, saved);
+            }
             if (total.Elapsed.TotalSeconds > 2) GC.Collect(2, GCCollectionMode.Aggressive, true, true);   // 读了很多时把内存还给系统
             var result = saved.Snapshot();
             post(() =>

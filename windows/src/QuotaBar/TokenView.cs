@@ -11,14 +11,14 @@ internal sealed class TokenView
     public TokenStats Stats = new();
     public bool IsScanning;
 
-    public static string Name(Provider provider) => provider switch { Provider.Claude => "Claude Code", Provider.Cursor => "Grok Bot", _ => provider.Name() };
+    public static string Name(Provider provider) => provider switch { Provider.Claude => "Claude Code", _ => provider.Name() };
 
     /// 记录不满 30 天的产品，标出从哪天开始
     private List<string> Notes(DateTimeOffset now)
     {
         var start = TokenStats.Day(TokenStats.Span - 1, now);
         var partial = Stats.Providers.Select(provider => (provider, day: Stats.FirstDay(provider)!)).Where(x => string.CompareOrdinal(x.day, start) > 0).Select(x => Name(x.provider) + " " + ShortDay(x.day));
-        return [L("Approximate. Cached context isn't included in the totals.", "大致数字，合计不含从缓存重读的上下文。"),
+        return [L("Approximate. Includes context re-read from the cache.", "大致数字，包含从缓存重读的上下文。"),
             .. partial.Chunk(3).Select((names, index) => (index == 0 ? L("Records start: ", "最早记录：") : "") + string.Join(L(", ", "，"), names))];   // 每行最多三个
     }
     /// 2026-12-05 → 12/5
@@ -27,7 +27,7 @@ internal sealed class TokenView
     public int Height(DateTimeOffset now) => (int)Math.Ceiling(Stats.Providers.Count == 0 ? Canvas.Header + 44 : Table + 22 + Stats.Providers.Count * Row + 10 + Notes(now).Count * 15 + 12);
 
     public string Description(DateTimeOffset now) => Stats.Providers.Count == 0 ? L("No data", "无数据") : string.Join("; ", Stats.Providers.Select(provider => Name(provider) + " "
-        + string.Join(", ", new[] { (L("today", "今天"), 1), (L("7 days", "7 天"), 7), (L("30 days", "30 天"), TokenStats.Span) }.Select(x => $"{x.Item1} {Format.Short(Stats.Total(provider, x.Item2, now).New)}"))));
+        + string.Join(", ", new[] { (L("today", "今天"), 1), (L("7 days", "7 天"), 7), (L("30 days", "30 天"), TokenStats.Span) }.Select(x => $"{x.Item1} {Format.Short(Stats.Total(provider, x.Item2, now).All)}"))));
 
     public void Draw(Graphics graphics, Theme theme, float scale, DateTimeOffset now) => new Painter(this, graphics, theme, scale, now).Draw();
 
@@ -46,9 +46,9 @@ internal sealed class TokenView
             if (view.IsScanning) String(L("Updating…", "统计中…"), MenuButton.X - 4, 16, 11, false, Theme.Secondary, alignRight: true);
 
             var today = view.Stats.Total(null, 1, now);
-            var width = String(Format.Short(today.New), Left, Header - 2, 26, true, Theme.Primary);
+            var width = String(Format.Short(today.All), Left, Header - 2, 26, true, Theme.Primary);
             String(L("today", "今天"), Left + width + 7, Header + 12, 12, false, Theme.Secondary);
-            String(L($"+ {Format.Short(today.Cached)} cached", $"另有缓存 {Format.Short(today.Cached)}"), Right, Header + 13, 11, false, Theme.Tertiary, alignRight: true);
+            String(L($"{Format.Short(today.Cached)} from cache", $"其中缓存 {Format.Short(today.Cached)}"), Right, Header + 13, 11, false, Theme.Tertiary, alignRight: true);
             DrawChart();
 
             float[] columns = [Right - 128, Right - 62, Right];
@@ -61,7 +61,7 @@ internal sealed class TokenView
                 String(Name(provider), Left + 30, y + 6, 12.5f, false, Theme.Primary);
                 foreach (var (index, days) in new[] { 1, 7, TokenStats.Span }.Index())
                 {
-                    var count = view.Stats.Total(provider, days, now).New;
+                    var count = view.Stats.Total(provider, days, now).All;
                     String(Format.Short(count), columns[index], y + 6, 12.5f, index == 0, count == 0 ? Theme.Tertiary : Theme.Primary, alignRight: true);
                 }
                 y += Row;
@@ -72,7 +72,7 @@ internal sealed class TokenView
 
         private void DrawChart()
         {
-            var values = Enumerable.Range(0, Bars).Select(index => view.Stats.Days.GetValueOrDefault(TokenStats.Day(Bars - 1 - index, now))?.Values.Sum(tokens => tokens.New) ?? 0).ToArray();
+            var values = Enumerable.Range(0, Bars).Select(index => view.Stats.Days.GetValueOrDefault(TokenStats.Day(Bars - 1 - index, now))?.Values.Sum(tokens => tokens.All) ?? 0).ToArray();
             var top = values.Max();
             float step = (Right - Left + 5) / Bars, bottom = ChartTop + Chart;
             foreach (var (index, value) in values.Index())

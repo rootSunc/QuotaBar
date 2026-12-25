@@ -13,7 +13,7 @@ final class TokenView: PanelView {
     private var notes: [String] {
         let start = TokenStats.day(back: TokenStats.span - 1)
         let partial = stats.providers.compactMap { provider in stats.firstDay(provider).flatMap { $0 > start ? name(provider) + " " + shortDay($0) : nil } }
-        return [L("Approximate. Cached context isn't included in the totals.", "大致数字，合计不含从缓存重读的上下文。")]
+        return [L("Approximate. Includes context re-read from the cache.", "大致数字，包含从缓存重读的上下文。")]
             + (partial.isEmpty ? [] : stride(from: 0, to: partial.count, by: 3).map { index in   // 每行最多三个
                 (index == 0 ? L("Records start: ", "最早记录：") : "") + partial[index..<min(index + 3, partial.count)].joined(separator: L(", ", "，"))
             })
@@ -38,9 +38,9 @@ final class TokenView: PanelView {
         }
 
         let today = stats.total(days: 1)
-        let width = text(short(today.new), left, Self.header, 26, .semibold)
+        let width = text(short(today.total), left, Self.header, 26, .semibold)
         text(L("today", "今天"), left + width + 7, Self.header + 13, 12, .regular, .secondaryLabelColor)
-        text(L("+ \(short(today.cached)) cached", "另有缓存 \(short(today.cached))"), right, Self.header + 14, 11, .regular, .tertiaryLabelColor, alignRight: true)
+        text(L("\(short(today.cached)) from cache", "其中缓存 \(short(today.cached))"), right, Self.header + 14, 11, .regular, .tertiaryLabelColor, alignRight: true)
         drawChart(left, right)
 
         let columns = [right - 128, right - 62, right]
@@ -52,7 +52,7 @@ final class TokenView: PanelView {
             icon(provider).draw(in: NSRect(x: left, y: y + 5, width: 20, height: 20), from: .zero, operation: .sourceOver, fraction: 1, respectFlipped: true, hints: nil)
             text(name(provider), left + 28, y + 7, 12.5, .medium)
             for (index, days) in [1, 7, TokenStats.span].enumerated() {
-                let count = stats.total(provider, days: days).new
+                let count = stats.total(provider, days: days).total
                 text(short(count), columns[index], y + 7, 12.5, index == 0 ? .semibold : .regular, count == 0 ? .tertiaryLabelColor : .labelColor, alignRight: true)
             }
             y += Self.line
@@ -61,10 +61,10 @@ final class TokenView: PanelView {
         for note in notes { text(note, left, y, 10.5, .regular, .tertiaryLabelColor, max: right - left); y += 15 }
     }
 
-    private func name(_ provider: Provider) -> String { provider == .claude ? "Claude Code" : provider == .cursor ? "Grok Bot" : provider.name }
+    private func name(_ provider: Provider) -> String { provider == .claude ? "Claude Code" : provider.name }
 
     private func drawChart(_ left: CGFloat, _ right: CGFloat) {
-        let values = (0..<Self.bars).reversed().map { back in stats.days[TokenStats.day(back: back)]?.values.reduce(0) { $0 + $1.new } ?? 0 }
+        let values = (0..<Self.bars).reversed().map { back in stats.days[TokenStats.day(back: back)]?.values.reduce(0) { $0 + $1.total } ?? 0 }
         let top = values.max() ?? 0, step = (right - left + 5) / CGFloat(Self.bars), base = Self.chartTop + Self.chart
         for (index, value) in values.enumerated() {
             let height = top == 0 ? 0 : Self.chart * CGFloat(value) / CGFloat(top), x = left + CGFloat(index) * step
@@ -93,7 +93,7 @@ final class TokenView: PanelView {
         summary.setAccessibilityParent(self)
         summary.setAccessibilityFrameInParentSpace(NSRect(x: 0, y: 0, width: bounds.width, height: max(0, bounds.height - Self.header)))
         summary.setAccessibilityValue(stats.providers.isEmpty ? L("No data", "无数据") : stats.providers.map { provider in
-            name(provider) + " " + [(L("today", "今天"), 1), (L("7 days", "7 天"), 7), (L("30 days", "30 天"), TokenStats.span)].map { "\($0.0) \(short(stats.total(provider, days: $0.1).new))" }.joined(separator: L(", ", "，"))
+            name(provider) + " " + [(L("today", "今天"), 1), (L("7 days", "7 天"), 7), (L("30 days", "30 天"), TokenStats.span)].map { "\($0.0) \(short(stats.total(provider, days: $0.1).total))" }.joined(separator: L(", ", "，"))
         }.joined(separator: "；"))
         return [button(L("Back to quotas", "返回额度"), backButton) { [weak self] in self?.onBack() }, accessibilityMenuButton(), summary]
     }
