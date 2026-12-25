@@ -8,13 +8,14 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var view: QuotaView?
     private var monitor: Any?
     private var clock: Timer?
+    private var shown: StatusImage?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
         item.button?.target = self
         item.button?.action = #selector(clicked)
         item.button?.sendAction(on: [.leftMouseDown, .rightMouseDown])
-        item.button?.imagePosition = .imageLeading
+        item.button?.imagePosition = .imageOnly
         updateTitle()
         let logging = CommandLine.arguments.contains("--log")   // 调试：每次变化打印一行
         scheduler.onChange = { [unowned self] in
@@ -22,43 +23,33 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
             layout()
             if logging { Debug.log(scheduler.rows) }
         }
+        scheduler.onActivity = { [unowned self] in layout() }
         scheduler.start()
+        enableLoginItemOnce()
         if CommandLine.arguments.contains("--open-panel") { DispatchQueue.main.asyncAfter(deadline: .now() + 1) { self.openPanel() } }
     }
 
     func applicationWillTerminate(_ notification: Notification) { scheduler.flush() }
 
+    /// 首次从“应用程序”运行时默认开启登录时启动。dist 里的副本每次编译都会重建，不登记。
+    private func enableLoginItemOnce() {
+        guard scheduler.settings.loginItemSet == nil, Bundle.main.bundlePath.hasPrefix("/Applications/") else { return }
+        do {
+            if SMAppService.mainApp.status != .enabled { try SMAppService.mainApp.register() }
+            scheduler.settings.loginItemSet = true
+        } catch { NSLog("QuotaBar：无法登记登录项：%@", error.localizedDescription) }   // 下次启动再试
+    }
+
     // MARK: 菜单栏
 
     private func updateTitle() {
         guard let button = item.button else { return }
-        let top = tightest(scheduler.rows), used = top?.used ?? 0
-        let title = top.map { " \($0.provider.abbreviation) \(Int($0.used.rounded()))%" } ?? " —"
-        if button.title != title {
-            var attributes: [NSAttributedString.Key: Any] = [.font: NSFont.monospacedDigitSystemFont(ofSize: 12, weight: .medium)]
-            if used >= 80 { attributes[.foregroundColor] = tint(used) }
-            button.attributedTitle = NSAttributedString(string: title, attributes: attributes)
-            button.image = ring(used)
-        }
-        button.toolTip = top.map { "\($0.provider.name) \($0.window.label) 已用 \(Int($0.used.rounded()))%" }
-    }
-
-    private func ring(_ used: Double) -> NSImage {
-        let image = NSImage(size: NSSize(width: 15, height: 15), flipped: false) { _ in
-            func arc(_ fraction: Double, _ color: NSColor) {
-                let path = NSBezierPath()
-                path.lineWidth = 2.4
-                path.lineCapStyle = .round
-                path.appendArc(withCenter: NSPoint(x: 7.5, y: 7.5), radius: 5.6, startAngle: 90, endAngle: 90 - 360 * fraction, clockwise: true)
-                color.setStroke()
-                path.stroke()
-            }
-            arc(0.9999, (used >= 80 ? tint(used) : .black).withAlphaComponent(0.25))
-            if used > 0 { arc(min(used, 99.99) / 100, used >= 80 ? tint(used) : .black) }
-            return true
-        }
-        image.isTemplate = used < 80
-        return image
+        let status = StatusImage(scheduler.rows)
+        guard status != shown else { return }
+        shown = status
+        button.image = status.image()
+        button.toolTip = status.description
+        button.setAccessibilityLabel(status.description)
     }
 
     @objc private func clicked() {
@@ -91,6 +82,8 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
         let view = QuotaView()
         view.autoresizingMask = [.width, .height]
+        view.onRefresh = { [unowned self] in scheduler.refresh(.manual) }
+        view.onResize = { [unowned self] in layout() }
         view.onMenu = { [unowned self] view, point in makeMenu().popUp(positioning: nil, at: point, in: view) }
         glass.addSubview(view)
         self.panel = panel
@@ -122,6 +115,7 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
         guard let panel, let view, let button = item.button, let window = button.window, let screen = (window.screen ?? NSScreen.main)?.visibleFrame else { return }
         view.rows = scheduler.rows
         view.isLoaded = scheduler.isLoaded
+        view.isRefreshing = scheduler.isRefreshing
         let anchor = window.convertToScreen(button.convert(button.bounds, to: nil)), height = view.contentHeight
         let x = min(max(anchor.midX - QuotaView.width / 2, screen.minX + 8), screen.maxX - QuotaView.width - 8)
         let frame = NSRect(x: x, y: anchor.minY - 6 - height, width: QuotaView.width, height: height)

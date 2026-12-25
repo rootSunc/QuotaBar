@@ -21,6 +21,75 @@ final class RuleTests: XCTestCase {
         XCTAssertNil(tightest([rows[1], rows[3]], now: now))
     }
 
+    func testWindowStates() {
+        func window(_ label: String, _ used: Double?, _ hours: Double?) -> Window { Window(label: label, used: used, resetsAt: hours.map { now.addingTimeInterval($0 * 3600) }) }
+        XCTAssertTrue(window("5 小时", 60, 0.9).isEnding(now))
+        XCTAssertFalse(window("5 小时", 60, 1.1).isEnding(now))
+        XCTAssertTrue(window("Gemini 每周", 60, 23).isEnding(now))
+        XCTAssertFalse(window("每周", 60, 25).isEnding(now))
+        XCTAssertTrue(window("每月", 0, 71).isEnding(now))
+        XCTAssertFalse(window("5 小时", 100, 0.5).isEnding(now), "已用完，没有剩余可提醒")
+        XCTAssertFalse(window("5 小时", 60, -1).isEnding(now))
+
+        XCTAssertTrue(window("5 小时", 60, -1).isIdle(now), "过了重置时间按 0% 算")
+        XCTAssertFalse(window("每月", nil, 5).isIdle(now), "不限量不是 0%")
+        XCTAssertFalse(window("每周", 95, -1).isHigh(now))
+        XCTAssertTrue(window("5 小时", 0, 5).isNotStarted(now))
+        XCTAssertTrue(window("5 小时", 0, nil).isNotStarted(now))
+        XCTAssertFalse(window("5 小时", 0, 3).isNotStarted(now))
+        XCTAssertFalse(window("5 小时", 0, -1).isNotStarted(now))
+    }
+
+    func testSummaryAndStatusImage() {
+        let soon = now.addingTimeInterval(1800), later = now.addingTimeInterval(4 * 86400)
+        let rows = [
+            row(.claude, [Window(label: "5 小时", used: 30, resetsAt: soon), Window(label: "每周", used: 0, resetsAt: later)]),
+            row(.claude, [Window(label: "每周", used: 90, resetsAt: later)], inMenuBar: false),
+            row(.cursor, [Window(label: "每周", used: 70, resetsAt: now)]),
+            row(.copilot, [Window(label: "每月", used: nil)]),
+        ]
+        let claude = Summary(Array(rows[0...1]), now: now)
+        XCTAssertEqual(claude.headline?.used, 30, "大数字优先看当前账户")
+        XCTAssertEqual(claude.tags.map(\.text), ["每周 90%", "5 小时 剩 30 分", "每周 0%"], "其他账户的情况用标签提示")
+        XCTAssertEqual(Summary([rows[2]], now: now).tags.map(\.text), ["每周 0%", "待刷新"])
+        XCTAssertNil(Summary([rows[3]], now: now).headline)
+
+        let status = StatusImage(rows, now: now)
+        XCTAssertEqual(status.bars, [.init(provider: .claude, used: 30), .init(provider: .cursor, used: 0)])
+        XCTAssertEqual(status.top, .init(provider: .claude, used: 30))
+    }
+
+    func testClickTogglesProduct() {
+        let view = QuotaView()
+        view.rows = [row(.claude, [Window(label: "每周", used: 10)]), row(.codex, [Window(label: "每周", used: 20)])]
+        var resized = 0, refreshed = 0
+        view.onResize = { resized += 1 }
+        view.onRefresh = { refreshed += 1 }
+        let folded = view.contentHeight
+        func click(_ x: CGFloat, _ y: CGFloat) {
+            view.frame = NSRect(x: 0, y: 0, width: QuotaView.width, height: view.contentHeight)
+            let point = view.convert(NSPoint(x: x, y: y), to: nil)
+            view.mouseDown(with: NSEvent.mouseEvent(with: .leftMouseDown, location: point, modifierFlags: [], timestamp: 0, windowNumber: 0, context: nil, eventNumber: 0, clickCount: 1, pressure: 1)!)
+        }
+        click(100, 46 + 52 + 20)
+        XCTAssertEqual(view.expanded, [.codex])
+        XCTAssertGreaterThan(view.contentHeight, folded)
+        click(100, 46 + 20)
+        XCTAssertEqual(view.expanded, [.claude, .codex])
+        click(100, 46 + 20)
+        click(100, 46 + 52 + 20)
+        XCTAssertEqual(view.expanded, [])
+        XCTAssertEqual(view.contentHeight, folded)
+        XCTAssertEqual(resized, 4)
+        click(QuotaView.width - 16 - 22 - 15, 22)
+        XCTAssertEqual(refreshed, 1)
+    }
+
+    func testOldSettingsStillLoad() throws {
+        let old = #"{"names":{"a":"b"},"hidden":[],"menuBar":{},"cursor":[],"seen":{}}"#
+        XCTAssertEqual(try JSONDecoder().decode(Settings.self, from: Data(old.utf8)).names, ["a": "b"])
+    }
+
     func testQueryTiming() {
         func delay(_ age: TimeInterval, _ trigger: Trigger, current: Bool = true, gap: TimeInterval? = 60, expired: Bool = false) -> TimeInterval? {
             delayUntilQuery(age: age, hasExpiredWindow: expired, isCurrent: current, eventGap: gap, maxAge: 900, trigger: trigger)

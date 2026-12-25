@@ -32,6 +32,22 @@ struct Window: Codable, Equatable {
     var note: String?
 
     func isExpired(_ now: Date = Date()) -> Bool { resetsAt.map { $0 <= now } ?? false }
+
+    /// 现在的已用百分比：过了重置时间就是 0
+    func current(_ now: Date = Date()) -> Double? { used.map { isExpired(now) ? 0 : $0 } }
+    /// 显示为 0%：还没用过，或已重置
+    func isIdle(_ now: Date = Date()) -> Bool { current(now).map { $0.rounded() <= 0 } ?? false }
+    func isHigh(_ now: Date = Date()) -> Bool { (current(now) ?? 0) >= 80 }
+    /// 快到重置时间而额度还有剩：5 小时窗口剩 1 小时，每周剩 1 天，每月剩 3 天
+    func isEnding(_ now: Date = Date()) -> Bool {
+        guard let resetsAt, let used = current(now), used < 99.5, !isExpired(now) else { return false }
+        return resetsAt.timeIntervalSince(now) <= (length <= 6 * 3600 ? 3600 : length <= 8 * 86400 ? 86400 : 3 * 86400)
+    }
+    /// 滚动窗口用过一次才开始计时；没开始时重置时间一直停在整个窗口之后
+    func isNotStarted(_ now: Date = Date()) -> Bool {
+        isIdle(now) && !isExpired(now) && (resetsAt.map { $0.timeIntervalSince(now) >= length * 0.98 } ?? true)
+    }
+    private var length: TimeInterval { label.hasSuffix("小时") ? 5 * 3600 : label.hasSuffix("每周") ? 7 * 86400 : 30 * 86400 }
 }
 
 /// 一次登录。`home` 是登录所在的目录；nil 表示 CLI 的默认位置。

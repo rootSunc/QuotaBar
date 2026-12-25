@@ -28,6 +28,8 @@ struct Settings: Codable {
     var cursor: [Saved] = []
     /// 某个目录里的账户是从什么时候开始使用的，用来排除切换账户之前的日志
     var seen: [String: Seen] = [:]
+    /// 已经默认开启过登录时启动。之后以用户的选择为准。必须可选，否则旧设置无法解码
+    var loginItemSet: Bool?
 
     private static let path = Paths.support + "/settings.json"
     static func load() -> Settings {

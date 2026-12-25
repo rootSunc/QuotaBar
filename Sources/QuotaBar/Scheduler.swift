@@ -23,6 +23,8 @@ final class Scheduler {
     private(set) var isLoaded = false
     var settings = Settings.load() { didSet { settings.save(); rebuild() } }
     var onChange: () -> Void = {}
+    /// 开始或结束一次查询
+    var onActivity: () -> Void = {}
 
     private let quick = DispatchQueue(label: "quota.local", qos: .utility)
     private let slow = DispatchQueue(label: "quota.remote", qos: .utility)
@@ -32,6 +34,7 @@ final class Scheduler {
     private var failures: [String: Int] = [:]
     private var blocked: [String: (until: Date, byServer: Bool)] = [:]
     private var inFlight = Set<String>()
+    var isRefreshing: Bool { !inFlight.isEmpty }
     private var lastScan: [Provider: Date] = [:]
     private var pendingScan: [Provider: DispatchWorkItem] = [:]
     private var changedFiles: [Provider: Set<String>] = [:]
@@ -114,12 +117,14 @@ final class Scheduler {
 
     private func query(_ account: Account, _ source: Source) {
         inFlight.insert(account.key)
+        onActivity()
         slow.async {
             let result = autoreleasepool { source.remote(account) }
             DispatchQueue.main.async {
                 self.inFlight.remove(account.key)
                 if source.writesWhenQueried { self.quietUntil[account.provider] = Date(timeIntervalSinceNow: 3) }
                 self.finish(account, result)
+                self.onActivity()
                 malloc_zone_pressure_relief(nil, 0)
             }
         }
