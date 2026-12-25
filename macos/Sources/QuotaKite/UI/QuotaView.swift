@@ -49,7 +49,7 @@ final class QuotaView: PanelView, NSViewToolTipOwner {
 
     override func drawContent() {
         let left = Self.margin, right = Self.width - Self.margin, sections = sections
-        let titleWidth = text(L("Quotas", "AI 额度"), left, 14, 14, .semibold)
+        let titleWidth = text("QuotaKite", left, 14, 14, .semibold)
         drawMenuButton()
         if showsTokens {
             let accent = NSColor.controlAccentColor
@@ -91,13 +91,14 @@ final class QuotaView: PanelView, NSViewToolTipOwner {
     private func overview(from left: CGFloat, to right: CGFloat) {
         if isRefreshing { text(L("Refreshing…", "刷新中…"), right, 16, 11, .regular, .secondaryLabelColor, alignRight: true); return }
         let windows = rows.flatMap { $0.reading?.windows ?? [] }
-        let counts: [(name: String, count: Int, kind: Summary.Kind)] = [
-            ("0%", windows.filter { $0.isIdle() }.count, .idle),
-            (L("Resets soon", "快重置"), windows.filter { $0.isEnding() }.count, .ending),
-            (L("Low", "快用完"), windows.filter { $0.isHigh() }.count, .high)
+        let idle = windows.filter { $0.isIdle() }.count, ending = windows.filter { $0.isEnding() }.count, high = windows.filter { $0.isHigh() }.count
+        let largest = min(idle, ending, high) > 0 ? max(idle, ending, high) : 0
+        let counts: [(String, Int, Summary.Kind)] = [
+            ("0%", idle, .idle),
+            (L(largest >= 100 ? "Soon" : "Resets soon", "快重置"), ending, .ending),
+            (L("Low", "快用完"), high, .high)
         ]
-        let largest = counts.allSatisfy { $0.count > 0 } ? counts.map(\.count).max() ?? 0 : 0
-        let (size, inset, gap): (CGFloat, CGFloat, CGFloat) = largest >= 100 ? (9.5, 8, 4) : largest >= 10 ? (10, 9, 6) : (11, 9, 10)
+        let (size, inset, gap): (CGFloat, CGFloat, CGFloat) = largest >= 10 ? (9.5, 8, 4) : largest > 0 && Language.current == .en ? (10.5, 8, 7) : (11, 9, 10)
         var edge = right
         for (name, count, kind) in counts where count > 0 {
             guard edge - inset > left else { break }

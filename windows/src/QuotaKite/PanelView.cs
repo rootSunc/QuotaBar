@@ -53,7 +53,7 @@ internal sealed class PanelView
         public void Draw()
         {
             var sections = view.Sections;
-            var title = String(L("Quotas", "AI 额度"), Left, 13, 14, true, Theme.Primary);
+            var title = String("QuotaKite", Left, 13, 14, true, Theme.Primary);
             RefreshSymbol(view.IsRefreshing ? Theme.Separator : Theme.Secondary);
             if (view.ShowsTokens)
             {
@@ -98,13 +98,14 @@ internal sealed class PanelView
         {
             if (view.IsRefreshing) { String(L("Refreshing…", "刷新中…"), right, 16, 11, false, Theme.Secondary, alignRight: true); return; }
             var windows = view.Rows.SelectMany(row => row.Windows).ToList();
+            int idle = windows.Count(w => w.IsIdle(now)), ending = windows.Count(w => w.IsEnding(now)), high = windows.Count(w => w.IsHigh(now));
+            var largest = idle > 0 && ending > 0 && high > 0 ? Math.Max(idle, Math.Max(ending, high)) : 0;
             (string Name, int Count, TagKind Kind)[] counts = [
-                ("0%", windows.Count(w => w.IsIdle(now)), TagKind.Idle),
-                (L("Resets soon", "快重置"), windows.Count(w => w.IsEnding(now)), TagKind.Ending),
-                (L("Low", "快用完"), windows.Count(w => w.IsHigh(now)), TagKind.High)
+                ("0%", idle, TagKind.Idle),
+                (L(largest >= 100 ? "Soon" : "Resets soon", "快重置"), ending, TagKind.Ending),
+                (L("Low", "快用完"), high, TagKind.High)
             ];
-            var largest = counts.All(item => item.Count > 0) ? counts.Max(item => item.Count) : 0;
-            var (size, inset, gap) = largest >= 100 ? (9.5f, 8, 4) : largest >= 10 ? (10f, 9, 6) : (11f, 9, 10);
+            var (size, inset, gap) = largest >= 10 ? (9.5f, 8, 4) : largest > 0 && Text.Current == Language.En ? (10.5f, 8, 7) : (11f, 9, 10);
             var edge = right;
             foreach (var (name, count, kind) in counts)
             {
