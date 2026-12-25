@@ -1,0 +1,7 @@
+{
+  "name": "quotabar",
+  "owner": { "name": "QuotaBar" },
+  "plugins": [
+    { "name": "quotabar", "source": "./", "description": "Live Claude usage for QuotaBar" }
+  ]
+}

@@ -1,0 +1,127 @@
+# QuotaBar 设计
+
+macOS 菜单栏小工具，显示所有 AI 订阅、所有账户的剩余额度。Swift + AppKit，单进程，零第三方依赖。
+独立应用：只使用各家官方 CLI 和接口，不读取、也不调用其他额度工具的数据或命令。
+
+目标：内存占用（footprint）< 20MB，空闲 CPU 约 0，启动后立即显示缓存数据。
+
+## 1. 核心模型
+
+```swift
+struct Account {            // 一个登录 = 一个账户
+  let provider: Provider    // claude / codex / cursor / copilot / antigravity
+  let id: String            // 服务端账户 ID（Claude 为账户 + 组织），用于去重
+  var label: String         // 默认为邮箱或登录名，可改名
+  let source: Source        // 登录所在位置：目录 / gh 用户名 / Keychain 条目
+  var isCurrent: Bool       // 是否为 CLI 当前使用的账户
+  var inMenuBar: Bool       // 是否参与“最紧张”计算，默认等于 isCurrent
+}
+struct Window {             // 一个额度窗口
+  let label: String         // 5h / 周 / 月 / 模型组
+  let usedPercent: Double?  // nil = 不限量或无百分比
+  let resetsAt: Date?
+}
+struct Reading { let account: String; let windows: [Window]; let fetchedAt: Date; let error: Failure? }
+```
+
+## 2. 多账户
+
+原则：**不复制可续期的登录，不自己刷新 token**。每个账户用独立目录，续期交给官方 CLI 在原目录完成。
+Cursor 是唯一例外，见下。
+
+| 服务 | 账户隔离 | 查询 | token 过期时 |
+|---|---|---|---|
+| Claude | `CLAUDE_CONFIG_DIR` | 自带的 Claude Code 插件写入实时值，`claude -p /usage` 兜底（见第 4 节） | 在该目录运行 `claude -p /usage` |
+| Codex | `CODEX_HOME` | 会话日志里的 `rate_limits` 为主，`codex app-server` 兜底 | 由 app-server 处理 |
+| Copilot | `gh` 自带多用户 | `gh auth token --user X`，再查 `/copilot_internal/user` | 提示重新 `gh auth login` |
+| Antigravity | 独立 `HOME` + `AGY_CLI_FORCE_FILE_TOKEN_STORAGE` | `agy usage --output-format json` | 由 `agy` 处理 |
+| Cursor | CLI 只有一个全局登录位 | HTTPS `cursor.com/api/dashboard/get-current-period-usage` | 提示重新登录 |
+
+Cursor：导入时把当前 access token 存一份到 QuotaBar 自己的 Keychain 条目；切换登录后再导入下一个。不复制 refresh token。
+
+### 账户来源
+1. **自动发现**：各 CLI 的默认登录、`gh` 的全部用户。
+2. **手动添加**：菜单“添加账户”→ 选服务 → 新建 `~/Library/Application Support/QuotaBar/accounts/<服务>/<id>/`，
+   在终端里打开该服务的官方登录命令。QuotaBar 不接触密码。
+
+同一账户出现在多个目录时按 `id` 合并，优先使用 token 未过期的那份。
+
+## 3. 菜单栏显示哪一项
+
+取所有 `inMenuBar` 账户、所有窗口里 `usedPercent` 最高的一项，显示为 `服务缩写 + 百分比`。
+
+- 默认只有当前使用的账户参与，否则一个用满的闲置账户会让菜单栏一直停在 100%。可按账户开关。
+- 不限量的窗口不参与。
+- `resetsAt` 已过的旧读数不参与，列表里标“已重置，待更新”。
+- 80% 橙色，95% 红色。
+
+## 4. 刷新：事件驱动，不靠高频轮询
+
+| 数据源 | 触发 | 说明 |
+|---|---|---|
+| Claude | 插件的 `session.measure` 事件写 `claude/<账户>_<组织>.json` | 官方提供的额度数据，发消息后约 1 秒到达；不占用 `statusLine` |
+| Claude（兜底） | 数据超过 30 分钟 | `claude -p /usage`，费用 0；没有新数据即视为限流，1 小时后再试 |
+| Codex | `~/.codex/sessions` 有写入 | 只读有变化的那个日志的末尾 64KB，找不到再读 512KB；超过 15 分钟用 `app-server` 查询 |
+| Cursor | `~/.cursor` 有写入，最短间隔 1 分钟 | HTTPS |
+| Antigravity | 有对话写入，最短间隔 2 分钟 | 子进程，约 3 秒 |
+| Copilot | 30 分钟 | |
+| 闲置账户 | 6 小时，或手动刷新 | Claude 用 `claude -p /usage` 续期并取数 |
+
+- 文件变化用 FSEvents 监听；另有一个 5 分钟、带容差的定时器兜底。
+- 被最短间隔挡住的事件会补一次，不丢最后的变化。
+- 睡眠唤醒后补一次；失败按 2 分钟起翻倍退避，最长 1 小时。子进程最多同时 1 个，有超时。
+- `agy usage` 自己也会写入被监听的目录，查询期间及之后 3 秒的变化忽略。
+- `.claude.json` 里的 `cachedUsageUtilization` 只作最后备选：实测 58 分钟前的缓存显示 10%，实时值为 48%。
+- 当前账户的数据超过 20 分钟时，变灰并标“可能已变”。
+- 插件只保存百分比和重置时间。文件名含账户和组织 ID，切换账户不会串数据。
+- Claude 的 `api/oauth/usage` 接口当天相隔两小时两次请求都是 429，官方 CLI 也取不到新值，因此不直接使用。
+
+## 5. 接口细节（2026-12-24 实测）
+
+- **Claude**：读 `limits[]`（`kind` / `percent` / `resets_at`），不依赖那些经常变的具名字段。
+- **Codex**：窗口名按 `windowDurationMins` 判断，不能按 primary / secondary。当前 primary 就是周窗口，secondary 为空。
+- **Cursor**：`get-current-period-usage` 是周额度，`usage-summary` 是月额度，两个都要显示。
+- **Copilot**：商业席位返回 `unlimited: true`，没有百分比，只显示已用 credits。
+- **Antigravity**：返回的是剩余比例，要换算成已用。Gemini 与 Claude/GPT 两组各有 5h 和周窗口。
+
+## 6. 安全
+
+- 读 CLI 的 Keychain 条目走 `/usr/bin/security`，token 只在内存中，只发给对应官方域名。
+- 磁盘缓存只有账户标签、百分比、重置时间，权限 0600。日志不写 token 和邮箱。
+- 无遥测，无自动更新。
+
+## 7. 结构
+
+```
+Sources/QuotaBar/
+  main.swift          入口
+  App.swift           菜单栏、面板、菜单
+  QuotaView.swift     面板内容（自绘位图）
+  Scheduler.swift     监听、节流、退避、状态
+  Model.swift         数据结构、“最紧张”规则
+  Store.swift         设置与读数缓存
+  System.swift        子进程、HTTP
+  AccountSetup.swift  添加 / 移除账户，安装 Claude 插件
+  Debug.swift         --once / --png / --log
+  Providers/          每家一个文件，解析为纯函数
+claude-plugin/        Claude Code 插件
+Tests/                解析、规则、调度时机
+```
+
+## 8. 尚未验证
+
+- 各家“添加账户”的真实登录流程（命令参数已核对，没有用第二个账户登录过）。
+- Claude 桌面版里的 Claude Code 会话是否会加载插件；claude.ai 网页和聊天不会触发，只能靠兜底。
+- Cursor 切换登录后，先前保存的 token 是否仍有效。
+- 以上接口大多非公开，可能变动；单家失败不影响其他家。
+
+## 9. 实测（2026-12-24）
+
+| 项目 | 结果 |
+|---|---|
+| 内存，不开面板 | 15MB |
+| 内存，打开面板 / 峰值 | 22MB / 24MB |
+| 本地数据变化到界面更新 | 0–2.1 秒 |
+
+- 面板用 `draw(_:)` 时系统会启用 GPU 绘制，瞬间到 104MB；改为自绘位图后消失。
+- 一天的 Codex 日志可能有上千个，逐个检查要 0.14 秒；改为只读变化的文件后为 0.01 秒。
