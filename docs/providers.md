@@ -31,15 +31,27 @@ QuotaBar uses the sign-ins your official tools already saved. It never reads bro
 
 ## Good to know
 
-- **Claude:** choose **Connect Claude Code Live Data…** in the menu to install the plugin. It writes only your usage percentages and reset times to this Mac. Without it, Claude updates only occasionally.
-- **Cursor** allows one sign-in at a time. When you add another account, QuotaBar keeps the earlier access token in your macOS keychain.
-- **Windsurf** updates its cache only while it's running, so open it to get new numbers.
+- **Claude:** choose **Connect Claude Code Live Data…** in the menu to install the plugin. It writes only your usage percentages and reset times to your computer. Without it, Claude updates only occasionally.
+- **Cursor** allows one sign-in at a time. When you add another account, QuotaBar keeps the earlier access token in your macOS keychain or Windows Credential Manager.
+- **Cursor on Windows** also uses the Cursor app's own sign-in, so you don't need the CLI.
+- **Windsurf** (now called Devin) updates its cache only while it's running, so open it to get new numbers.
 - **Kimi Code** sign-ins expire after about 15 minutes. QuotaBar doesn't renew them, because that could sign out your CLI. Open Kimi Code to update.
 - **GLM** keys are read from Claude Code settings only if `ANTHROPIC_BASE_URL` points to an official GLM address.
+
+## On Windows
+
+QuotaBar uses native Windows sign-ins, not those inside WSL. Most tools use the same folders under `%USERPROFILE%` as on macOS. These differ:
+
+| Tool | Location |
+|---|---|
+| Cursor | `%APPDATA%\Cursor` |
+| GitHub Copilot | `%APPDATA%\GitHub CLI` |
+| Windsurf | `%APPDATA%\Devin` or `%APPDATA%\Windsurf` |
+| Kiro | `%LOCALAPPDATA%\kiro-cli`, not confirmed by official documentation |
 
 ## Not supported
 
 - **Gemini CLI:** Google ended it for personal accounts. Use Antigravity.
 - **Devin:** the quota is only available through a browser or desktop app session.
 - **Droid and Warp:** they need a separate API key.
-- **Augment:** possible through `auggie account status`, but not built yet. Contributions welcome.
+- **Augment:** possible through `auggie account status`, but not built yet.

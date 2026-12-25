@@ -32,14 +32,26 @@ QuotaBar 使用官方工具已经保存的登录。它不读取浏览器 cookie�
 ## 需要知道的
 
 - **Claude**：在菜单里选“连接 Claude Code 实时数据…”可安装插件，它只把已用百分比和重置时间写到本机。不装的话，Claude 只能不定时更新。
-- **Cursor** 同时只能登录一个账户。添加新账户时，QuotaBar 会把之前的 access token 存进 macOS 钥匙串。
-- **Windsurf** 只在运行时更新缓存，打开它才有新数据。
+- **Cursor** 同时只能登录一个账户。添加新账户时，QuotaBar 会把之前的 access token 存进 macOS 钥匙串或 Windows 凭据管理器。
+- Windows 上的 **Cursor** 也会使用 Cursor 应用自己的登录，不必安装 CLI。
+- **Windsurf**（现已改名 Devin）只在运行时更新缓存，打开它才有新数据。
 - **Kimi Code** 的登录约 15 分钟过期。QuotaBar 不会代为续期，以免让你的 CLI 掉线；打开 Kimi Code 就会更新。
 - **GLM**：只有当 `ANTHROPIC_BASE_URL` 指向 GLM 官方地址时，才会读取 Claude Code 设置里的密钥。
+
+## Windows 上的位置
+
+QuotaBar 使用 Windows 本机的登录，不读取 WSL 里的。多数工具和 macOS 一样放在用户目录 `%USERPROFILE%` 下，以下几个不同：
+
+| 工具 | 位置 |
+|---|---|
+| Cursor | `%APPDATA%\Cursor` |
+| GitHub Copilot | `%APPDATA%\GitHub CLI` |
+| Windsurf | `%APPDATA%\Devin` 或 `%APPDATA%\Windsurf` |
+| Kiro | `%LOCALAPPDATA%\kiro-cli`，没有官方文档确认 |
 
 ## 不支持的
 
 - **Gemini CLI**：Google 已对个人账户停用，请改用 Antigravity。
 - **Devin**：只能通过浏览器或桌面版的会话查询额度。
 - **Droid、Warp**：需要另外创建 API key。
-- **Augment**：可以通过 `auggie account status` 实现，还没有做，欢迎贡献。
+- **Augment**：可以通过 `auggie account status` 实现，还没有做。

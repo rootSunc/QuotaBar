@@ -4,15 +4,16 @@
 
 # QuotaBar
 
-**Every AI coding quota, in your macOS menu bar.**<br>
-See what's running out, and what's about to go to waste.
+**Every AI coding quota, in your macOS menu bar or Windows tray.**<br>
+See what's running out, and what's about to go to waste.<br>
+Light enough to forget: on a Mac, under 20 MB of memory and 0.1% CPU.
 
 [![Release](https://img.shields.io/github/v/release/rootSunc/QuotaBar?style=flat-square&color=ff9429)](https://github.com/rootSunc/QuotaBar/releases/latest)
-[![CI](https://img.shields.io/github/actions/workflow/status/rootSunc/QuotaBar/ci.yml?branch=main&style=flat-square&label=CI)](https://github.com/rootSunc/QuotaBar/actions/workflows/ci.yml)
-![macOS 14+](https://img.shields.io/badge/macOS-14%2B-1f2430?style=flat-square)
+[![macOS](https://img.shields.io/github/actions/workflow/status/rootSunc/QuotaBar/macos.yml?branch=main&style=flat-square&label=macOS)](https://github.com/rootSunc/QuotaBar/actions/workflows/macos.yml)
+[![Windows](https://img.shields.io/github/actions/workflow/status/rootSunc/QuotaBar/windows.yml?branch=main&style=flat-square&label=Windows)](https://github.com/rootSunc/QuotaBar/actions/workflows/windows.yml)
 [![MIT license](https://img.shields.io/badge/license-MIT-40d16b?style=flat-square)](LICENSE)
 
-**[Download](https://github.com/rootSunc/QuotaBar/releases/latest/download/QuotaBar.dmg)** · [Supported tools](#supported-tools) · [Privacy](#privacy) · [Contributing](CONTRIBUTING.md)
+**[Download for Mac](https://github.com/rootSunc/QuotaBar/releases/latest/download/QuotaBar.dmg)** · **[Download for Windows](https://github.com/rootSunc/QuotaBar/releases/latest/download/QuotaBar-Setup.exe)** · [Supported tools](#supported-tools) · [Privacy](#privacy)
 
 **English** | [简体中文](README.zh-CN.md)
 
@@ -41,38 +42,41 @@ Hit a limit halfway through a task, while another plan you pay for reset half un
 
 ## Why QuotaBar
 
+- **Barely uses your computer.** On a Mac, it averages under 0.1% CPU and typically stays under 20 MB of memory. It wakes when a tool's files change, plus a light check every 5 minutes.
 - **Readable at a glance.** One bar per tool, plus your tightest quota by name.
 - **Work and personal, together.** Click a tool to see all its accounts.
 - **Nothing to set up.** It finds the tools you're already signed in to.
 - **No browser cookies.** It uses only official tools' own sign-ins, commands and files.
-- **Tiny and native.** A 1 MB download, about 15 MB of memory, and no dependencies.
+- **Native on both.** Swift and AppKit on macOS, C# and WinForms on Windows. No Electron. The Mac app is a 1 MB download.
 - **English and 简体中文.** Switch from the menu.
 
 <br clear="right">
 
 ## Install
 
-1. **[Download QuotaBar.dmg](https://github.com/rootSunc/QuotaBar/releases/latest/download/QuotaBar.dmg)** and drag QuotaBar to Applications. It runs on Apple silicon and Intel Macs with macOS 14 or later.
+### macOS
+
+Requires macOS 14 or later, on Apple silicon or Intel.
+
+1. **[Download QuotaBar.dmg](https://github.com/rootSunc/QuotaBar/releases/latest/download/QuotaBar.dmg)** and drag QuotaBar to Applications.
 2. Open QuotaBar. macOS will block it the first time, because the app isn't notarized by Apple yet.
 3. Go to **System Settings → Privacy & Security** and click **Open Anyway**.
 
-Click the menu bar item for the panel, or right-click it for accounts and settings. QuotaBar launches at login by default; you can turn that off in the menu.
+### Windows
 
-<details>
-<summary><b>Build from source</b></summary>
+Requires 64-bit Windows 10 or 11.
 
-<br>
+1. **[Download QuotaBar-Setup.exe](https://github.com/rootSunc/QuotaBar/releases/latest/download/QuotaBar-Setup.exe)** and run it. You don't need administrator rights or a .NET install.
+2. If SmartScreen appears, click **More info → Run anyway**. The installer isn't code-signed yet.
+3. If you can't see the icon, click **^** in the taskbar and drag QuotaBar next to the clock.
 
-Requires Xcode 16 or later.
+The Windows version is new. Reading sign-ins there was tested with sample data, not live accounts, so [please report anything that looks wrong](https://github.com/rootSunc/QuotaBar/issues).
 
-```sh
-git clone https://github.com/rootSunc/QuotaBar.git
-cd QuotaBar
-make install
-open /Applications/QuotaBar.app
-```
+### Using it
 
-</details>
+Click the icon for the panel, or right-click it for accounts and settings. QuotaBar launches at login by default; you can turn that off in the menu.
+
+To build it yourself, see [Building from source](docs/building.md).
 
 ## Supported tools
 
@@ -99,17 +103,11 @@ Which quotas appear depends on your plan. [See where each number comes from.](do
 
 - **No telemetry, no QuotaBar server, no account.**
 - Your tokens go only to the service they belong to. QuotaBar never sees your passwords.
-- It saves only percentages, reset times, plan names, and account IDs and names. If you add a second Cursor account, the earlier token is kept in your macOS keychain.
+- It saves only percentages, reset times, plan names, and account IDs and names. If you add a second Cursor account, the earlier token is kept in your macOS keychain or Windows Credential Manager.
 - It asks GitHub for the latest version every 6 hours. You can turn this off in the menu.
-
-## Contributing
-
-Each tool is one small file, so adding one is a good first contribution. Start with [CONTRIBUTING.md](CONTRIBUTING.md), or [request a tool](https://github.com/rootSunc/QuotaBar/issues/new?template=tool_request.yml).
 
 If QuotaBar saves you from a surprise limit, a ⭐ helps others find it.
 
-## Credits and license
+## License
 
-Thanks to [CodexBar](https://github.com/steipete/CodexBar), whose documentation helped us work out how the newer tools report quotas.
-
-[MIT](LICENSE) © rootSunc. QuotaBar isn't affiliated with the companies whose tools it supports. Product names and icons belong to their owners.
+[MIT](LICENSE) © rootSunc.
