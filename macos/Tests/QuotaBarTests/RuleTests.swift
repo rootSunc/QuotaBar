@@ -59,6 +59,11 @@ final class RuleTests: XCTestCase {
         let status = StatusImage(rows, now: now)
         XCTAssertEqual(status.bars, [.init(provider: .claude, used: 30), .init(provider: .cursor, used: 0)])
         XCTAssertEqual(status.top, .init(provider: .claude, used: 30))
+        XCTAssertTrue(status.image().isTemplate)
+
+        let many = zip([Provider.claude, .codex, .cursor, .antigravity, .amp], [50.0, 10, 85, 60, 96]).map { row($0, [Window(kind: .weekly, used: $1, resetsAt: later)]) }
+        XCTAssertEqual(StatusImage(many, now: now).visible.map(\.provider), [.claude, .cursor, .antigravity, .amp], "最多 4 根，留下用得最多的，顺序不变")
+        XCTAssertFalse(StatusImage(many, now: now).image().isTemplate, "有警示色时不能当模板图")
     }
 
     func testClickTogglesProduct() {

@@ -1,6 +1,6 @@
 import AppKit
 
-/// 菜单栏图像：每个产品一根竖条，右侧两行写最紧张的产品和百分比
+/// 菜单栏图像：几根竖条加一个百分比。只有最紧张的那根会变色，数字说的就是它
 struct StatusImage: Equatable {
     struct Bar: Equatable { var provider: Provider; var used: Int }
     var bars: [Bar]
@@ -17,38 +17,43 @@ struct StatusImage: Equatable {
         top = tightest(rows, now: now).map { Bar(provider: $0.provider, used: Int($0.used.rounded())) }
     }
 
+    /// 画出来的竖条：最多 4 根，取用得最多的，保持产品顺序
+    var visible: [Bar] {
+        let kept = Set(bars.sorted { $0.used > $1.used }.prefix(4).map(\.provider))
+        return bars.filter { kept.contains($0.provider) }
+    }
+
     func image() -> NSImage {
-        let isTemplate = update == nil && bars.allSatisfy { $0.used < 80 }
-        func label(_ string: String, _ size: CGFloat, _ weight: NSFont.Weight, _ color: NSColor) -> NSAttributedString {
-            NSAttributedString(string: string, attributes: [.font: NSFont.monospacedDigitSystemFont(ofSize: size, weight: weight), .foregroundColor: color])
-        }
-        // 模板图由系统着色；有警示色时自己跟随菜单栏深浅
+        let isTemplate = update == nil && (top?.used ?? 0) < 80
+        // 模板图由系统着色；有颜色时自己跟随菜单栏深浅
         let base: NSColor = isTemplate ? .black : .labelColor
-        func color(_ used: Int) -> NSColor { used >= 80 ? tint(Double(used)) : base }
-        let name = label(top?.provider.name ?? "AI", 8, .medium, base)
-        let value = label(top.map { "\($0.used)%" } ?? "—", 11, .semibold, color(top?.used ?? 0))
-        let barWidth: CGFloat = 4, step: CGFloat = 6.5, height: CGFloat = 20, track: CGFloat = 15
-        let textX = bars.isEmpty ? 0 : CGFloat(bars.count) * step + 2
-        let size = NSSize(width: ceil(textX + max(name.size().width, value.size().width)) + (update == nil ? 0 : 8), height: height)
-        let bars = bars, hasUpdate = update != nil
+        let font = NSFont.monospacedDigitSystemFont(ofSize: 12, weight: .medium)
+        // 没有任何数据时只画三根空槽
+        let text = bars.isEmpty ? nil : NSAttributedString(string: top.map { "\($0.used)%" } ?? "—", attributes: [.font: font, .foregroundColor: base])
+        let slots: [Bar?] = bars.isEmpty ? [nil, nil, nil] : visible
+        // 都用整数点，边缘才清楚
+        let barWidth: CGFloat = 3, step: CGFloat = 5, height: CGFloat = 18, track: CGFloat = 14, dot: CGFloat = 5
+        let textX = CGFloat(slots.count) * step - (step - barWidth) + 5
+        let contentWidth = text.map { ceil(textX + $0.size().width) } ?? textX - 5
+        let size = NSSize(width: contentWidth + (update == nil ? 0 : dot + 2), height: height)
+        let top = top, hasUpdate = update != nil
         let image = NSImage(size: size, flipped: false) { _ in
-            for (index, bar) in bars.enumerated() {
-                let frame = NSRect(x: CGFloat(index) * step, y: (height - track) / 2, width: barWidth, height: track)
-                let shape = NSBezierPath(roundedRect: frame, xRadius: 2, yRadius: 2)
-                color(bar.used).withAlphaComponent(0.28).setFill()
-                shape.fill()
-                guard bar.used > 0 else { continue }
-                NSGraphicsContext.saveGraphicsState()
-                shape.addClip()
-                color(bar.used).setFill()
-                NSRect(x: frame.minX, y: frame.minY, width: barWidth, height: max(2, track * CGFloat(min(100, bar.used)) / 100)).fill()
-                NSGraphicsContext.restoreGraphicsState()
+            func capsule(_ index: Int, _ length: CGFloat) -> NSBezierPath {
+                NSBezierPath(roundedRect: NSRect(x: CGFloat(index) * step, y: (height - track) / 2, width: barWidth, height: length), xRadius: barWidth / 2, yRadius: barWidth / 2)
             }
-            name.draw(at: NSPoint(x: textX, y: 10.5))
-            value.draw(at: NSPoint(x: textX, y: -1.5))
+            for (index, bar) in slots.enumerated() {
+                let color = bar.map { $0.used >= 80 && $0 == top ? tint(Double($0.used)) : base } ?? base
+                color.withAlphaComponent(0.25).setFill()
+                capsule(index, track).fill()
+                guard let bar, bar.used > 0 else { continue }
+                color.setFill()
+                capsule(index, max(barWidth, track * CGFloat(min(100, bar.used)) / 100)).fill()
+            }
+            // 数字按字高居中，和竖条对齐
+            text?.draw(at: NSPoint(x: textX, y: (height - font.capHeight) / 2 + font.descender))
             if hasUpdate {
                 NSColor.systemBlue.setFill()
-                NSBezierPath(ovalIn: NSRect(x: size.width - 6, y: height - 8, width: 6, height: 6)).fill()
+                NSBezierPath(ovalIn: NSRect(x: size.width - dot, y: (height + track) / 2 - dot, width: dot, height: dot)).fill()
             }
             return true
         }
@@ -58,6 +63,7 @@ struct StatusImage: Equatable {
 
     var description: String {
         let usage = bars.isEmpty ? L("QuotaBar: no data yet", "QuotaBar：暂无数据") : L("Used: ", "已用额度：") + bars.map { "\($0.provider.name) \($0.used)%" }.joined(separator: L(", ", "，"))
-        return [usage, update.map { L("QuotaBar \($0) is available", "QuotaBar \($0) 可以更新") }].compactMap { $0 }.joined(separator: "\n")
+        let tight = top.map { L("Closest to its limit: \($0.provider.name) \($0.used)%", "最紧张：\($0.provider.name) \($0.used)%") }
+        return [tight, usage, update.map { L("QuotaBar \($0) is available", "QuotaBar \($0) 可以更新") }].compactMap { $0 }.joined(separator: "\n")
     }
 }
