@@ -1,7 +1,7 @@
 {
-  "name": "quotabar",
-  "owner": { "name": "QuotaBar" },
+  "name": "quotakite",
+  "owner": { "name": "QuotaKite" },
   "plugins": [
-    { "name": "quotabar", "source": "./", "description": "Live Claude usage for QuotaBar" }
+    { "name": "quotakite", "source": "./", "description": "Live Claude usage for QuotaKite" }
   ]
 }

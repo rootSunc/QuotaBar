@@ -1,22 +1,26 @@
-# 在真实的 Windows 上走一遍：静默安装、启动、截图、覆盖安装、卸载。供 CI 使用，会改动当前用户的安装
+# Run only on a clean Windows CI runner. This replaces and removes the current user's installation.
 param([Parameter(Mandatory)][string]$Setup, [Parameter(Mandatory)][string]$Output)
 $ErrorActionPreference = 'Stop'
 $setup = (Resolve-Path $Setup).Path
 New-Item -ItemType Directory -Force $Output | Out-Null
 $output = (Resolve-Path $Output).Path
-$folder = "$env:LOCALAPPDATA\Programs\QuotaBar"
-$exe = "$folder\QuotaBar.exe"
+$folder = "$env:LOCALAPPDATA\Programs\QuotaKite"
+$exe = "$folder\QuotaKite.exe"
 $run = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run'
 $version = (Get-Content "$PSScriptRoot\..\..\VERSION").Trim()
 
 function Check([bool]$ok, [string]$what) { if (!$ok) { throw "FAILED: $what" }; Write-Host "ok  $what" }
 function Install { $p = Start-Process $setup '/S' -Wait -PassThru; Check ($p.ExitCode -eq 0) "installer exits cleanly ($($p.ExitCode))" }
-function Running { @(Get-Process QuotaBar -ErrorAction SilentlyContinue) }
+function Running { @(Get-Process QuotaKite -ErrorAction SilentlyContinue) }
 
 Install
 Check (Test-Path $exe) 'app is installed for the current user'
 Check ((Get-Item $exe).VersionInfo.ProductVersion.StartsWith($version)) "app version is $version"
 Check (Test-Path "$folder\claude-plugin\.claude-plugin\plugin.json") 'Claude Code plugin is included'
+Check ((Get-Content "$folder\claude-plugin\.claude-plugin\plugin.json" -Raw | ConvertFrom-Json).name -eq 'quotakite') 'plugin name matches the app'
+foreach ($icon in Get-ChildItem "$PSScriptRoot\..\src\QuotaKite\ProviderIcons\*.png") {
+    Check (Test-Path "$folder\ProviderIcons\$($icon.Name)") "bundled icon for $($icon.BaseName)"
+}
 
 $once = Start-Process $exe '--once' -Wait -PassThru -RedirectStandardOutput "$output\once.txt"
 Get-Content "$output\once.txt" | Write-Host
@@ -31,7 +35,7 @@ Start-Process $exe '--open-panel'
 Start-Sleep 12
 Check ((Running).Count -eq 1) 'app keeps running'
 Write-Host ("    memory: {0:N0} MB private" -f ((Running)[0].PrivateMemorySize64 / 1MB))
-Check ((Get-ItemProperty $run).QuotaBar -eq "`"$exe`"") 'launch at login is on'
+Check ((Get-ItemProperty $run).QuotaKite -eq "`"$exe`"") 'launch at login is on'
 Add-Type -AssemblyName System.Windows.Forms, System.Drawing
 $screen = [System.Windows.Forms.SystemInformation]::VirtualScreen
 $bitmap = [System.Drawing.Bitmap]::new($screen.Width, $screen.Height)
@@ -50,4 +54,4 @@ Start-Sleep 5
 Start-Process "$folder\uninstall.exe" '/S' -Wait
 for ($i = 0; $i -lt 30 -and (Test-Path $folder); $i++) { Start-Sleep 1 }
 Check (!(Test-Path $folder) -and (Running).Count -eq 0) 'uninstalling removes the app'
-Check ($null -eq (Get-ItemProperty $run).QuotaBar) 'uninstalling removes launch at login'
+Check ($null -eq (Get-ItemProperty $run).QuotaKite) 'uninstalling removes launch at login'

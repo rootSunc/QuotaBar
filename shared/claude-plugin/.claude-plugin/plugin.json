@@ -1,5 +1,5 @@
 {
-  "name": "quotabar",
+  "name": "quotakite",
   "version": "0.1.0",
-  "description": "Saves the 5-hour and weekly usage percentages for the QuotaBar menu bar app"
+  "description": "Saves 5-hour and weekly usage percentages and reset times for QuotaKite on macOS and Windows"
 }

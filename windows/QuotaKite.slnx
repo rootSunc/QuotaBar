@@ -1,0 +1,5 @@
+<Solution>
+  <Project Path="src/QuotaKite.Core/QuotaKite.Core.csproj" />
+  <Project Path="src/QuotaKite/QuotaKite.csproj" />
+  <Project Path="tests/QuotaKite.Tests/QuotaKite.Tests.csproj" />
+</Solution>

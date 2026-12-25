@@ -1,16 +1,16 @@
 .PHONY: build test dmg install images icon clean
 
-build:   ## Build macos/dist/QuotaBar.app for this Mac
+build:   ## Build macos/dist/QuotaKite.app for this Mac
 	scripts/build.sh
 
 test:    ## Run the tests
 	swift test
 
-dmg:     ## Build the universal installer, macos/dist/QuotaBar.dmg
+dmg:     ## Build the universal installer, macos/dist/QuotaKite.dmg
 	scripts/build.sh dmg
 
-install: build ## Build, then copy to /Applications (quit QuotaBar first)
-	ditto dist/QuotaBar.app /Applications/QuotaBar.app
+install: build ## Build, then copy to /Applications (quit QuotaKite first)
+	ditto dist/QuotaKite.app /Applications/QuotaKite.app
 
 images:  ## Regenerate the README images from sample data
 	scripts/images.sh

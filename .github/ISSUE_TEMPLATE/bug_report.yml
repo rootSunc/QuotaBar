@@ -15,19 +15,19 @@ body:
     id: problem
     attributes:
       label: What happened?
-      description: If a number is wrong, tell us what QuotaBar shows and what the tool itself shows.
+      description: If a number is wrong, tell us what QuotaKite shows and what the tool itself shows.
     validations:
       required: true
   - type: input
     id: version
     attributes:
-      label: QuotaBar and system versions
-      placeholder: QuotaBar 0.4.0, Windows 11 or macOS 15.2
+      label: QuotaKite and system versions
+      placeholder: QuotaKite 0.5.0, Windows 11 or macOS 15.2
     validations:
       required: true
   - type: textarea
     id: output
     attributes:
       label: Diagnostic output (optional)
-      description: "macOS: run `/Applications/QuotaBar.app/Contents/MacOS/QuotaBar --once`. Windows (PowerShell): run `& \"$env:LOCALAPPDATA\\Programs\\QuotaBar\\QuotaBar.exe\" --once | Out-String`. Account names are masked, but check the output before posting."
+      description: "macOS: run `/Applications/QuotaKite.app/Contents/MacOS/QuotaKite --once`. Windows (PowerShell): run `& \"$env:LOCALAPPDATA\\Programs\\QuotaKite\\QuotaKite.exe\" --once | Out-String`. Account names are masked, but check the output before posting."
       render: text

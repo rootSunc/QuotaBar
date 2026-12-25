@@ -1,12 +1,12 @@
 # Changelog
 
-## Unreleased
+## 0.5.0 (2026-12-26)
 
-- Added a token usage panel: approximate totals for Claude Code, Codex, Grok / Cursor, Kimi Code, WorkBuddy and CodeBuddy CLI over today, 7 days and 30 days. Open it from the chart button. On by default; turn it off in the menu.
-- Added WorkBuddy (token usage only, because its sign-in is encrypted) and CodeBuddy CLI (quota and tokens).
-- Cursor is now shown as Grok / Cursor, since the two share one plan.
-- Tools that aren't detected can be added from the menu, with an API key for Kimi Code, GLM and OpenCode Go.
-- Simplified the macOS menu bar item: up to four bars and one percentage. Only the bar closest to its limit is colored, and the tool's name is in the tooltip.
+- Renamed QuotaBar to QuotaKite. Existing settings and saved accounts stay in their original directories.
+- Added a 14-day token chart and estimated totals for today, 7 days and 30 days. Open the chart next to Refresh. You can turn counting off in the menu.
+- Added WorkBuddy token counts and CodeBuddy CLI quotas. Grok and Cursor now appear together when tracking their shared usage.
+- Added manual setup for undetected tools and support for API keys from Kimi Code, GLM and OpenCode Go.
+- Added provider icons on both platforms. The macOS menu bar shows up to four bars and the percentage closest to its limit.
 
 ## 0.4.0 (2026-12-25)
 

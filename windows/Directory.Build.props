@@ -1,7 +1,7 @@
 <Project>
   <PropertyGroup>
     <Version>$([System.IO.File]::ReadAllText('$(MSBuildThisFileDirectory)../VERSION').Trim())</Version>
-    <Product>QuotaBar</Product>
+    <Product>QuotaKite</Product>
     <Company>rootSunc</Company>
     <Copyright>MIT License</Copyright>
     <LangVersion>latest</LangVersion>

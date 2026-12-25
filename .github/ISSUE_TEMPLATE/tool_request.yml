@@ -12,7 +12,7 @@ body:
     id: source
     attributes:
       label: Where can you see the quota today?
-      description: A CLI command, a file on disk or an API works best. QuotaBar doesn't read browser cookies.
+      description: A CLI command, a file on disk or an API works best. QuotaKite doesn't read browser cookies.
     validations:
       required: true
   - type: checkboxes

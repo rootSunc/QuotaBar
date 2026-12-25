@@ -1,121 +1,125 @@
 <div align="center">
 
-<img src="docs/images/icon.png" width="96" alt="">
+# <img src="docs/images/icon.png" width="60" align="absmiddle" alt=""> QuotaKite
 
-# QuotaBar
+**Tus cuotas de programación con IA en la barra de menús de macOS o la bandeja de Windows.**
 
-**Todas tus cuotas de programación con IA, en la barra de menús de macOS o en la bandeja de Windows.**<br>
-Descubre cuáles se están agotando y cuáles están a punto de desperdiciarse.<br>
-Tan ligera que te olvidas de ella: en un Mac, unos 25 MB de memoria y un 0,1 % de CPU.
+[![Versión](https://img.shields.io/github/v/release/rootSunc/QuotaKite?style=flat-square&color=ff9429&label=)](https://github.com/rootSunc/QuotaKite/releases/latest)
+[![macOS](https://img.shields.io/github/actions/workflow/status/rootSunc/QuotaKite/macos.yml?branch=main&style=flat-square&label=macOS)](https://github.com/rootSunc/QuotaKite/actions/workflows/macos.yml)
+[![Windows](https://img.shields.io/github/actions/workflow/status/rootSunc/QuotaKite/windows.yml?branch=main&style=flat-square&label=Windows)](https://github.com/rootSunc/QuotaKite/actions/workflows/windows.yml)
+[![Licencia MIT](https://img.shields.io/badge/MIT-40d16b?style=flat-square)](LICENSE)
 
-[![Versión](https://img.shields.io/github/v/release/rootSunc/QuotaBar?style=flat-square&color=ff9429)](https://github.com/rootSunc/QuotaBar/releases/latest)
-[![macOS](https://img.shields.io/github/actions/workflow/status/rootSunc/QuotaBar/macos.yml?branch=main&style=flat-square&label=macOS)](https://github.com/rootSunc/QuotaBar/actions/workflows/macos.yml)
-[![Windows](https://img.shields.io/github/actions/workflow/status/rootSunc/QuotaBar/windows.yml?branch=main&style=flat-square&label=Windows)](https://github.com/rootSunc/QuotaBar/actions/workflows/windows.yml)
-[![Licencia MIT](https://img.shields.io/badge/license-MIT-40d16b?style=flat-square)](LICENSE)
-
-**[Descargar para Mac](https://github.com/rootSunc/QuotaBar/releases/latest/download/QuotaBar.dmg)** · **[Descargar para Windows](https://github.com/rootSunc/QuotaBar/releases/latest/download/QuotaBar-Setup.exe)** · [Herramientas compatibles](#herramientas-compatibles) · [Privacidad](#privacidad)
+Descargar · **[Mac (.dmg)](https://github.com/rootSunc/QuotaKite/releases/latest/download/QuotaKite.dmg)** · **[Windows (.exe)](https://github.com/rootSunc/QuotaKite/releases/latest/download/QuotaKite-Setup.exe)**
 
 [English](README.md) | [简体中文](README.zh-CN.md) | [日本語](README.ja.md) | [한국어](README.ko.md) | **Español**
 
+Apps nativas · [Sin telemetría, acceso a las cookies del navegador ni registro](#privacidad) · [Código abierto](LICENSE)
+
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/images/hero-en-dark.png">
-  <img src="docs/images/hero-en-light.png" width="820" alt="El icono de la barra de menús y el panel de QuotaBar con datos de ejemplo: Claude 65 %, Codex 85 %, Grok / Cursor 70 %, Antigravity 96 %, Kimi Code 58 %, WorkBuddy 1,4 M de tokens hoy">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/hero-es-dark.png">
+  <img src="docs/images/hero-es-light.png" width="820" alt="La barra de menús del Mac indica un 96 % de uso de Antigravity. En el panel, Codex lleva un 85 % de la cuota semanal y faltan 41 minutos para que se reinicie la de 5 horas.">
 </picture>
 
 </div>
 
-¿Has llegado a un límite en mitad de una tarea mientras otro plan que pagas se reiniciaba a medio usar? QuotaBar muestra juntos el uso y la hora de reinicio de todos tus planes, para que sepas qué herramienta usar a continuación.
+## Funciones principales
 
-## Qué verás
+- **Compara tus cuotas.** Consulta el porcentaje usado y el tiempo que falta para cada reinicio.
+- **Reúne tus cuentas personales y de trabajo.** Despliega una [herramienta compatible](#herramientas-compatibles) para comparar cuentas y elegir cuáles se reflejan en el icono.
+- **Consulta el consumo de tokens.** Compara los totales estimados de hoy y de los últimos 7 y 30 días para Claude Code, Codex, Grok / Cursor, Kimi Code y WorkBuddy.
+- **Consume pocos recursos.** En un Mac suele ocupar unos 25 MB de memoria y usa de media menos del 0,1 % de CPU.
 
-| | | |
-|---|---|---|
-| 🟠 | **Queda poco** | Has usado el 80 % o más. Se vuelve rojo al 95 %. |
-| 🟣 | **Se reinicia pronto** | Aún te queda cuota, pero poco tiempo para usarla. |
-| 🟢 | **0 %** | Sin usar o recién reiniciada. *Not started* significa que el tiempo empieza a contar con el primer uso. |
-| 🔵 | **Punto azul** | Hay una nueva versión de QuotaBar lista para descargar. |
-
+<p align="center">
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/accounts-en-dark.png">
-  <img align="right" src="docs/images/accounts-en-light.png" width="400" alt="El panel con Claude desplegado, que muestra una cuenta de trabajo y otra personal">
+  <img src="docs/images/accounts-en-light.png" width="400" alt="Cuentas de trabajo y personal de Claude en macOS, con cuotas de 5 horas y semanales por separado.">
 </picture>
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/windows-en-dark.png">
+  <img src="docs/images/windows-en-light.png" width="400" alt="Consumo de tokens de los últimos 14 días en Windows e icono de la bandeja con y sin el punto azul de actualización.">
+</picture>
+<br>
+<sub>Cuentas en macOS · Consumo de tokens e iconos de la bandeja en Windows</sub>
+</p>
 
-## Por qué QuotaBar
+## Herramientas compatibles
 
-- **Apenas consume recursos.** En un Mac usa de media menos del 0,1 % de CPU y normalmente unos 25 MB de memoria. Se activa cuando cambian los archivos de una herramienta y hace una comprobación ligera cada 5 minutos.
-- **Se lee de un vistazo.** Una barra por herramienta y el nombre de la cuota más ajustada.
-- **También muestra el uso de tokens.** Cuántos tokens, aproximadamente, han usado Claude Code, Codex, Grok / Cursor, Kimi Code y WorkBuddy hoy y en los últimos 7 y 30 días.
-- **Trabajo y personal, juntos.** Haz clic en una herramienta para ver todas sus cuentas.
-- **Nada que configurar.** Encuentra las herramientas en las que ya has iniciado sesión y muestra solo esas. Si falta alguna, añádela desde el menú.
-- **Sin cookies del navegador.** Usa solo los inicios de sesión, comandos y archivos de las herramientas oficiales.
-- **Nativa en ambos sistemas.** Swift y AppKit en macOS, C# y WinForms en Windows. Sin Electron. La app para Mac es una descarga de 1 MB.
-- **Interfaz en inglés y chino simplificado.** Cambia de idioma desde el menú.
+| Herramienta | Cuotas | Varias cuentas |
+|---|---|:---:|
+| <img src="macos/Sources/QuotaKite/ProviderIcons/claude.png" width="20" align="absmiddle" alt="">&nbsp;**Claude** | 5 horas · Semanal | ✓ |
+| <img src="macos/Sources/QuotaKite/ProviderIcons/openai.png" width="20" align="absmiddle" alt="">&nbsp;**Codex** | 5 horas · Semanal | ✓ |
+| <img src="macos/Sources/QuotaKite/ProviderIcons/cursor.png" width="20" align="absmiddle" alt="">&nbsp;**Grok / Cursor** | Semanal · Mensual | ✓ |
+| <img src="macos/Sources/QuotaKite/ProviderIcons/antigravity.png" width="20" align="absmiddle" alt="">&nbsp;**Antigravity** | 5 horas · Semanal | ✓ |
+| <img src="macos/Sources/QuotaKite/ProviderIcons/copilot.png" width="20" align="absmiddle" alt="">&nbsp;**GitHub Copilot** | Mensual | ✓ |
+| <img src="macos/Sources/QuotaKite/ProviderIcons/windsurf.png" width="20" align="absmiddle" alt="">&nbsp;**Windsurf**<sup>†</sup> | Diaria · Semanal · Mensual | — |
+| <img src="macos/Sources/QuotaKite/ProviderIcons/kiro.png" width="20" align="absmiddle" alt="">&nbsp;**Kiro**<sup>†</sup> | Mensual | — |
+| <img src="macos/Sources/QuotaKite/ProviderIcons/amp.png" width="20" align="absmiddle" alt="">&nbsp;**Amp**<sup>†</sup> | Diaria · Mensual | — |
+| <img src="macos/Sources/QuotaKite/ProviderIcons/grok.png" width="20" align="absmiddle" alt="">&nbsp;**Grok CLI**<sup>†</sup> | Semanal · Mensual | — |
+| <img src="macos/Sources/QuotaKite/ProviderIcons/kimi.png" width="20" align="absmiddle" alt="">&nbsp;**Kimi Code**<sup>†</sup> | 5 horas · Semanal · Mensual | Claves de API |
+| <img src="macos/Sources/QuotaKite/ProviderIcons/workBuddy.png" width="20" align="absmiddle" alt="">&nbsp;**WorkBuddy**<sup>†</sup> | Solo tokens | China / Global |
+| <img src="macos/Sources/QuotaKite/ProviderIcons/glm.png" width="20" align="absmiddle" alt="">&nbsp;**GLM Coding Plan**<sup>†</sup> | 5 horas · Semanal · Mensual | Claves de API |
+| <img src="macos/Sources/QuotaKite/ProviderIcons/openCodeGo.png" width="20" align="absmiddle" alt="">&nbsp;**OpenCode Go**<sup>†</sup> | 5 horas · Semanal · Mensual | Claves de API |
 
-<br clear="right">
+Las cuotas dependen de tu plan. Consulta cómo se obtienen los datos de uso en el código de [macOS](macos/Sources/QuotaKite/Providers) y [Windows](windows/src/QuotaKite.Core/Providers).
+
+† Las herramientas marcadas solo se han probado con datos de ejemplo. [Cuéntanos si los números coinciden con los de tu suscripción.](https://github.com/rootSunc/QuotaKite/issues)
+
+Grok y Cursor comparten una cuota semanal en los planes más recientes, por lo que aparecen juntos. La aplicación Cursor ahora se llama Grok Build.
+
+WorkBuddy cifra los datos de inicio de sesión, así que por ahora solo se muestra el consumo de tokens. Para CodeBuddy CLI, de la misma familia, también se muestra la cuota.
 
 ## Instalación
+
+**¿Vienes de QuotaBar?** Desconecta los datos en directo de Claude Code si los usas, desactiva el inicio automático y cierra la aplicación anterior. Instala QuotaKite y vuelve a activar esas opciones si las necesitas. QuotaKite conserva los ajustes y las cuentas que reconoce en su ubicación original.
 
 ### macOS
 
 Requiere macOS 14 o posterior, con Apple silicon o Intel.
 
-1. **[Descarga QuotaBar.dmg](https://github.com/rootSunc/QuotaBar/releases/latest/download/QuotaBar.dmg)** y arrastra QuotaBar a Aplicaciones.
-2. Abre QuotaBar. macOS la bloqueará la primera vez, porque Apple aún no ha certificado la app.
+1. **[Descarga QuotaKite.dmg](https://github.com/rootSunc/QuotaKite/releases/latest/download/QuotaKite.dmg)** y arrastra QuotaKite a Aplicaciones.
+2. Abre QuotaKite. macOS la bloqueará la primera vez, porque Apple aún no ha certificado la app.
 3. Ve a **Ajustes del Sistema → Privacidad y seguridad** y haz clic en **Abrir igualmente**.
 
 ### Windows
 
 Requiere Windows 10 u 11 de 64 bits.
 
-1. **[Descarga QuotaBar-Setup.exe](https://github.com/rootSunc/QuotaBar/releases/latest/download/QuotaBar-Setup.exe)** y ejecútalo. No necesitas permisos de administrador ni instalar .NET.
+1. **[Descarga QuotaKite-Setup.exe](https://github.com/rootSunc/QuotaKite/releases/latest/download/QuotaKite-Setup.exe)** y ejecútalo. No necesitas permisos de administrador ni instalar .NET.
 2. Si aparece SmartScreen, haz clic en **Más información → Ejecutar de todas formas**. El instalador aún no tiene firma de código.
-3. Si no ves el icono, haz clic en **^** en la barra de tareas y arrastra QuotaBar junto al reloj.
+3. Si no ves el icono, haz clic en **^** en la barra de tareas y arrastra QuotaKite junto al reloj.
 
-La versión para Windows es nueva. La lectura de los inicios de sesión se probó con datos de ejemplo, no con cuentas reales, así que [avísanos si algo no cuadra](https://github.com/rootSunc/QuotaBar/issues).
+La versión para Windows es nueva. La lectura de los inicios de sesión se probó con datos de ejemplo, no con cuentas reales, así que [avísanos si algo no cuadra](https://github.com/rootSunc/QuotaKite/issues).
 
-### Uso
+<details>
+<summary>Compilar desde el código fuente</summary>
 
-Haz clic en el icono para abrir el panel, o clic derecho para ver las cuentas y los ajustes. QuotaBar se abre al iniciar sesión de forma predeterminada; puedes desactivarlo en el menú.
+Ejecuta el comando de tu plataforma desde la raíz del repositorio.
 
-Para compilarla tú mismo, consulta [Compilar desde el código fuente (en inglés)](docs/building.md).
+- **macOS** (Xcode 16 o posterior) `make -C macos build`
+- **Windows** (SDK de .NET 10 o posterior) `dotnet build windows/src/QuotaKite`
 
-## Herramientas compatibles
+</details>
 
-| Herramienta | 5 horas | Diaria | Semanal | Mensual | Varias cuentas |
-|---|:-:|:-:|:-:|:-:|:-:|
-| **Claude** | ● | | ● | | ✓ |
-| **Codex** | ● | | ● | | ✓ |
-| **Grok / Cursor** | | | ● | ● | ✓ |
-| **Antigravity** | ● | | ● | | ✓ |
-| **GitHub Copilot** | | | | ● | ✓ |
-| **Windsurf** 🧪 | | ● | ● | ● | |
-| **Kiro** 🧪 | | | | ● | |
-| **Amp** 🧪 | | ● | | ● | |
-| **Grok CLI** 🧪 | | | ● | ● | |
-| **Kimi Code** 🧪 | ● | | ● | ● | |
-| **WorkBuddy** 🧪 | | | | | |
-| **GLM Coding Plan** 🧪 | ● | | ● | ● | ✓ |
-| **OpenCode Go** 🧪 | ● | | ● | ● | |
+## Uso
 
-Las cuotas que aparecen dependen de tu plan. [Consulta de dónde sale cada número (en inglés).](docs/providers.md)
+**Haz clic en el icono** para abrir el panel. Las barras representan hasta cuatro herramientas, las más cercanas a su límite. Haz clic en una herramienta para ver las cuentas o en el **gráfico de barras** junto al botón de actualizar para ver el uso de tokens de los últimos 14 días.
 
-La app Cursor ahora se llama Grok Build y, en los planes más recientes, Grok y Cursor comparten una cuota semanal, por lo que aparecen como una sola herramienta.
+**Haz clic derecho en el icono** para elegir qué cuentas mostrar, añadir una herramienta o cuenta (**Add Tool or Account**) o cambiar entre inglés y chino simplificado (**Language / 语言**). El arranque al iniciar sesión (**Launch at Login**) está activado de forma predeterminada.
 
-El inicio de sesión de WorkBuddy está cifrado, así que por ahora verás su uso de tokens, pero no la cuota restante. CodeBuddy CLI, de la misma familia, sí muestra una cuota.
-
-🧪 Aún sin comprobar con una suscripción real. Si tienes una, [cuéntanos si los números coinciden](https://github.com/rootSunc/QuotaBar/issues).
+El uso se marca en **naranja** al llegar al 80 % y en **rojo** al 95 %. El **morado** indica que la cuota se reiniciará pronto con saldo disponible. El **0 % en verde** indica que la cuota está sin usar o acaba de reiniciarse. Un **punto azul** anuncia una actualización. *Not started* indica que el tiempo empieza a contar con el primer uso.
 
 ## Privacidad
 
-- **Sin telemetría, sin servidor de QuotaBar y sin cuenta.**
-- Tus tokens se envían solo al servicio al que pertenecen. QuotaBar nunca ve tus contraseñas.
+- **Sin telemetría, sin servidor de QuotaKite y sin cuenta.**
+- QuotaKite consulta los datos de inicio de sesión, comandos y archivos de las herramientas oficiales. No lee las cookies del navegador.
+- Tus tokens se envían solo al servicio al que pertenecen. QuotaKite nunca ve tus contraseñas.
 - Solo guarda porcentajes, horas de reinicio, nombres de planes, e identificadores y nombres de cuentas. Si añades una segunda cuenta de Cursor, el token anterior se guarda en el llavero de macOS o en el Administrador de credenciales de Windows.
-- Cuenta los tokens a partir de los registros de Claude Code, Codex, Grok Bot, Kimi Code y WorkBuddy en tu ordenador. Esos registros contienen tus conversaciones, pero QuotaBar solo guarda los totales diarios, su posición en cada registro y el identificador de la última solicitud. Puedes desactivarlo en el menú, lo que también borra los totales.
+- Cuenta los tokens a partir de los registros de Claude Code, Codex, Grok Bot, Kimi Code y WorkBuddy en tu ordenador. Esos registros contienen tus conversaciones, pero QuotaKite solo guarda los totales diarios, su posición en cada registro y el identificador de la última solicitud. Puedes desactivarlo en el menú, lo que también borra los totales.
 - En el caso de Cursor, también consulta tu uso de tokens en `cursor.com` una vez por hora, con el mismo inicio de sesión que ya usa para tu cuota.
 - Las claves de API que añades a mano se guardan en el llavero de macOS o en el Administrador de credenciales de Windows y se envían solo al servicio oficial.
 - Consulta en GitHub la última versión cada 6 horas. Puedes desactivarlo en el menú.
 
-Si QuotaBar te evita un límite inesperado, una ⭐ ayuda a que otros la encuentren.
+Si QuotaKite te evita un límite inesperado, una ⭐ ayuda a que otros la encuentren.
 
 ## Licencia
 

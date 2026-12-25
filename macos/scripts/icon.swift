@@ -1,4 +1,4 @@
-// 生成 App 图标：swift scripts/icon.swift <输出.icns>
+// Generate the app icon with swift scripts/icon.swift <output.icns>
 import AppKit
 
 func draw(_ pixels: Int) -> Data {
@@ -23,7 +23,7 @@ func draw(_ pixels: Int) -> Data {
 }
 
 let output = CommandLine.arguments[1]
-let folder = NSTemporaryDirectory() + "QuotaBar-\(UUID().uuidString).iconset"
+let folder = NSTemporaryDirectory() + "QuotaKite-\(UUID().uuidString).iconset"
 try FileManager.default.createDirectory(atPath: folder, withIntermediateDirectories: true)
 for size in [16, 32, 128, 256, 512] {
     try draw(size).write(to: URL(fileURLWithPath: folder + "/icon_\(size)x\(size).png"))

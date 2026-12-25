@@ -1,5 +1,0 @@
-<Solution>
-  <Project Path="src/QuotaBar.Core/QuotaBar.Core.csproj" />
-  <Project Path="src/QuotaBar/QuotaBar.csproj" />
-  <Project Path="tests/QuotaBar.Tests/QuotaBar.Tests.csproj" />
-</Solution>

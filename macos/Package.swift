@@ -2,10 +2,10 @@
 import PackageDescription
 
 let package = Package(
-    name: "QuotaBar",
+    name: "QuotaKite",
     platforms: [.macOS(.v14)],
     targets: [
-        .executableTarget(name: "QuotaBar", swiftSettings: [.swiftLanguageMode(.v5)]),
-        .testTarget(name: "QuotaBarTests", dependencies: ["QuotaBar"], swiftSettings: [.swiftLanguageMode(.v5)]),
+        .executableTarget(name: "QuotaKite", resources: [.copy("ProviderIcons")], swiftSettings: [.swiftLanguageMode(.v5)]),
+        .testTarget(name: "QuotaKiteTests", dependencies: ["QuotaKite"], swiftSettings: [.swiftLanguageMode(.v5)]),
     ]
 )

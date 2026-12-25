@@ -31,7 +31,19 @@ jobs:
       - uses: actions/checkout@v4
       - name: Build the installer
         run: macos/scripts/build.sh dmg
+      - name: Verify the packaged app
+        working-directory: macos/dist
+        run: |
+          shasum -c QuotaKite.dmg.sha256
+          codesign --verify --deep --strict QuotaKite.app
+          for arch in arm64 x86_64; do lipo -archs QuotaKite.app/Contents/MacOS/QuotaKite | grep -qw "$arch"; done
+          test "$(plutil -extract CFBundleShortVersionString raw QuotaKite.app/Contents/Info.plist)" = "$(cat ../../VERSION)"
+          test "$(find QuotaKite.app/Contents/Resources -path '*/ProviderIcons/*.png' | wc -l)" -eq "$(find ../Sources/QuotaKite/ProviderIcons -name '*.png' | wc -l)"
+          mkdir -p sample
+          QuotaKite.app/Contents/MacOS/QuotaKite --png sample --demo
+          test -s sample/panel-dark.png
+          test -s sample/tokens-light.png
       - uses: actions/upload-artifact@v4
         with:
-          name: QuotaBar-macOS
-          path: macos/dist/QuotaBar.dmg*
+          name: QuotaKite-macOS
+          path: macos/dist/QuotaKite.dmg*
