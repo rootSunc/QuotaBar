@@ -6,7 +6,7 @@
 
 **Todas tus cuotas de programación con IA, en la barra de menús de macOS o en la bandeja de Windows.**<br>
 Descubre cuáles se están agotando y cuáles están a punto de desperdiciarse.<br>
-Tan ligera que te olvidas de ella: en un Mac, unos 30 MB de memoria y un 0,1 % de CPU.
+Tan ligera que te olvidas de ella: en un Mac, unos 25 MB de memoria y un 0,1 % de CPU.
 
 [![Versión](https://img.shields.io/github/v/release/rootSunc/QuotaBar?style=flat-square&color=ff9429)](https://github.com/rootSunc/QuotaBar/releases/latest)
 [![macOS](https://img.shields.io/github/actions/workflow/status/rootSunc/QuotaBar/macos.yml?branch=main&style=flat-square&label=macOS)](https://github.com/rootSunc/QuotaBar/actions/workflows/macos.yml)
@@ -42,7 +42,7 @@ Tan ligera que te olvidas de ella: en un Mac, unos 30 MB de memoria y un 0,1 % d
 
 ## Por qué QuotaBar
 
-- **Apenas consume recursos.** En un Mac usa de media menos del 0,1 % de CPU y normalmente unos 30 MB de memoria. Se activa cuando cambian los archivos de una herramienta y hace una comprobación ligera cada 5 minutos.
+- **Apenas consume recursos.** En un Mac usa de media menos del 0,1 % de CPU y normalmente unos 25 MB de memoria. Se activa cuando cambian los archivos de una herramienta y hace una comprobación ligera cada 5 minutos.
 - **Se lee de un vistazo.** Una barra por herramienta y el nombre de la cuota más ajustada.
 - **También muestra el uso de tokens.** Cuántos tokens, aproximadamente, han usado Claude Code, Codex, Grok / Cursor, Kimi Code y WorkBuddy hoy y en los últimos 7 y 30 días.
 - **Trabajo y personal, juntos.** Haz clic en una herramienta para ver todas sus cuentas.

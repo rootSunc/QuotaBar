@@ -6,7 +6,7 @@
 
 **AI コーディングツールの利用枠を、macOS のメニューバーや Windows のトレイでまとめて確認。**<br>
 もうすぐ使い切る枠も、使わずにリセットされそうな枠も、ひと目でわかります。<br>
-存在を忘れるほど軽量：Mac 版のメモリ使用量は約 30 MB、CPU 使用率は 0.1% 程度です。
+存在を忘れるほど軽量：Mac 版のメモリ使用量は約 25 MB、CPU 使用率は 0.1% 程度です。
 
 [![リリース](https://img.shields.io/github/v/release/rootSunc/QuotaBar?style=flat-square&color=ff9429)](https://github.com/rootSunc/QuotaBar/releases/latest)
 [![macOS](https://img.shields.io/github/actions/workflow/status/rootSunc/QuotaBar/macos.yml?branch=main&style=flat-square&label=macOS)](https://github.com/rootSunc/QuotaBar/actions/workflows/macos.yml)
@@ -42,7 +42,7 @@
 
 ## QuotaBar の特長
 
-- **パソコンにほとんど負荷をかけません。** Mac 版の CPU 使用率は平均 0.1% 未満、メモリ使用量は通常約 30 MB です。ツールのファイルが変化したときに動作し、ほかには 5 分ごとに軽い確認をするだけです。
+- **パソコンにほとんど負荷をかけません。** Mac 版の CPU 使用率は平均 0.1% 未満、メモリ使用量は通常約 25 MB です。ツールのファイルが変化したときに動作し、ほかには 5 分ごとに軽い確認をするだけです。
 - **ひと目で読めます。** ツールごとに 1 本のバーを表示し、最も余裕のない枠を名前付きで示します。
 - **トークン使用量も確認できます。** Claude Code、Codex、Grok / Cursor、Kimi Code、WorkBuddy の今日、過去 7 日間、過去 30 日間のおおよそのトークン数を表示します。
 - **仕事用も個人用もまとめて。** ツールをクリックすると、そのすべてのアカウントが表示されます。

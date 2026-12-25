@@ -38,7 +38,8 @@ final class TokenTests: XCTestCase {
         var stats = TokenStats()
         _ = stats.scan(claude("a"), now: now)
         XCTAssertEqual(stats.total(days: 1, now: now).new, 16, "没写完的行留到下次")
-        stats = try JSONDecoder().decode(TokenStats.self, from: JSONEncoder().encode(stats))   // 重启
+        XCTAssertTrue(stats.save(to: folder + "/tokens.tsv"))
+        stats = try XCTUnwrap(TokenStats(path: folder + "/tokens.tsv"))   // Restart
         write("a", String(reply("m2", 1).suffix(20)) + reply("m2", 4), append: true)
         _ = stats.scan(claude("a"), now: now)
         XCTAssertEqual(stats.total(days: 1, now: now).new, 16 + 15)
@@ -47,6 +48,36 @@ final class TokenTests: XCTestCase {
         write("b", reply("m2", 4))
         _ = stats.scan(claude("b"), now: now)
         XCTAssertEqual(stats.total(days: 1, now: now).new, 31, "文件被截短后，已计入的不再算")
+    }
+
+    func testSavedFile() throws {
+        let path = folder + "/new/tokens.tsv"
+        XCTAssertNil(TokenStats(path: path))
+        var stats = TokenStats()
+        stats.days = ["2026-12-25": ["claude": Tokens(new: 7, cached: 8), "codex": Tokens(new: 1, cached: 0)]]
+        stats.files = ["42": .init(offset: 99, modified: now, at: now.addingTimeInterval(0.123), key: "msg 1", tokens: Tokens(new: 3, cached: 4)),
+                       "43": .init(offset: 5, modified: now), "44": .init(offset: 6, modified: now, key: "a\tb\n")]
+        stats.official = ["2026-12-24": Tokens(new: 5, cached: 6), "2026-12-25": Tokens(new: 9, cached: 10)]
+        stats.officialAt = now.addingTimeInterval(0.123)
+        XCTAssertTrue(stats.save(to: path))
+        let copy = try XCTUnwrap(TokenStats(path: path)), first = try XCTUnwrap(copy.files["42"])
+        XCTAssertEqual(copy.days, stats.days)
+        XCTAssertEqual(copy.official, stats.official)
+        XCTAssertEqual(copy.officialAt, stats.officialAt)
+        XCTAssertEqual(copy.merged, stats.merged)
+        XCTAssertEqual([first.offset, copy.files["43"]?.offset, copy.files["44"]?.offset], [99, 5, 6])
+        XCTAssertEqual([first.modified, first.at], [now, now.addingTimeInterval(0.123)])
+        XCTAssertEqual(first.key, "msg 1")
+        XCTAssertEqual(first.tokens, Tokens(new: 3, cached: 4))
+        XCTAssertNil(copy.files["43"]?.at)
+        XCTAssertNil(copy.files["44"]?.key, "Keys with separators aren't saved")
+        XCTAssertEqual(try FileManager.default.attributesOfItem(atPath: path)[.posixPermissions] as? Int, 0o600)
+
+        let text = try String(contentsOfFile: path, encoding: .utf8)
+        for bad in ["", "{}", String(text.dropLast(4)), text.replacingOccurrences(of: "\t99\t", with: "\tx\t")] {
+            try bad.write(toFile: path, atomically: true, encoding: .utf8)
+            XCTAssertNil(TokenStats(path: path), "Incomplete files are rejected")
+        }
     }
 
     func testDaysAndRange() {

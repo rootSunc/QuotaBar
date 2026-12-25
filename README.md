@@ -6,7 +6,7 @@
 
 **Every AI coding quota, in your macOS menu bar or Windows tray.**<br>
 See what's running out, and what's about to go to waste.<br>
-Light enough to forget: on a Mac, about 30 MB of memory and 0.1% CPU.
+Light enough to forget: on a Mac, about 25 MB of memory and 0.1% CPU.
 
 [![Release](https://img.shields.io/github/v/release/rootSunc/QuotaBar?style=flat-square&color=ff9429)](https://github.com/rootSunc/QuotaBar/releases/latest)
 [![macOS](https://img.shields.io/github/actions/workflow/status/rootSunc/QuotaBar/macos.yml?branch=main&style=flat-square&label=macOS)](https://github.com/rootSunc/QuotaBar/actions/workflows/macos.yml)
@@ -42,7 +42,7 @@ Hit a limit halfway through a task, while another plan you pay for reset half un
 
 ## Why QuotaBar
 
-- **Barely uses your computer.** On a Mac, it averages under 0.1% CPU and typically uses about 30 MB of memory. It wakes when a tool's files change, plus a light check every 5 minutes.
+- **Barely uses your computer.** On a Mac, it averages under 0.1% CPU and typically uses about 25 MB of memory. It wakes when a tool's files change, plus a light check every 5 minutes.
 - **Readable at a glance.** One bar per tool, plus your tightest quota by name.
 - **Token usage, too.** Roughly how many tokens Claude Code, Codex, Grok / Cursor, Kimi Code and WorkBuddy used today and over 7 and 30 days.
 - **Work and personal, together.** Click a tool to see all its accounts.

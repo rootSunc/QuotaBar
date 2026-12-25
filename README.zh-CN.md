@@ -6,7 +6,7 @@
 
 **所有 AI 编程额度，都在 macOS 菜单栏或 Windows 托盘里。**<br>
 哪个快用完了，哪个快浪费了，一眼看清。<br>
-轻到感觉不到：Mac 版内存约 30 MB，CPU 不到 0.1%。
+轻到感觉不到：Mac 版内存约 25 MB，CPU 不到 0.1%。
 
 [![版本](https://img.shields.io/github/v/release/rootSunc/QuotaBar?style=flat-square&color=ff9429&label=%E7%89%88%E6%9C%AC)](https://github.com/rootSunc/QuotaBar/releases/latest)
 [![macOS](https://img.shields.io/github/actions/workflow/status/rootSunc/QuotaBar/macos.yml?branch=main&style=flat-square&label=macOS)](https://github.com/rootSunc/QuotaBar/actions/workflows/macos.yml)
@@ -42,7 +42,7 @@
 
 ## 为什么用 QuotaBar
 
-- **几乎不占资源**：Mac 版平均 CPU 占用不到 0.1%，内存通常约 30 MB。只在工具的文件有变化时才工作，另外每 5 分钟做一次轻量检查。
+- **几乎不占资源**：Mac 版平均 CPU 占用不到 0.1%，内存通常约 25 MB。只在工具的文件有变化时才工作，另外每 5 分钟做一次轻量检查。
 - **看一眼就够**：每个工具一根竖条，旁边写着最紧张的那个。
 - **还能看 token 用量**：Claude Code、Codex、Grok / Cursor、Kimi Code 和 WorkBuddy 今天、近 7 天、近 30 天大约用了多少 token。
 - **工作和个人账户放在一起**：点一下工具，就能看到它的所有账户。

@@ -6,7 +6,7 @@
 
 **모든 AI 코딩 도구의 사용 한도를 macOS 메뉴 막대나 Windows 트레이에서 확인하세요.**<br>
 곧 바닥날 한도와 쓰지 못한 채 초기화될 한도를 한눈에 볼 수 있습니다.<br>
-있는지도 잊을 만큼 가볍습니다. Mac에서 메모리 약 30 MB, CPU 0.1% 정도만 사용합니다.
+있는지도 잊을 만큼 가볍습니다. Mac에서 메모리 약 25 MB, CPU 0.1% 정도만 사용합니다.
 
 [![릴리스](https://img.shields.io/github/v/release/rootSunc/QuotaBar?style=flat-square&color=ff9429)](https://github.com/rootSunc/QuotaBar/releases/latest)
 [![macOS](https://img.shields.io/github/actions/workflow/status/rootSunc/QuotaBar/macos.yml?branch=main&style=flat-square&label=macOS)](https://github.com/rootSunc/QuotaBar/actions/workflows/macos.yml)
@@ -42,7 +42,7 @@
 
 ## QuotaBar를 쓰는 이유
 
-- **컴퓨터에 거의 부담을 주지 않습니다.** Mac에서 평균 CPU 사용률은 0.1% 미만이고 메모리는 보통 약 30 MB를 사용합니다. 도구의 파일이 바뀔 때 동작하고, 그 외에는 5분마다 가볍게 확인합니다.
+- **컴퓨터에 거의 부담을 주지 않습니다.** Mac에서 평균 CPU 사용률은 0.1% 미만이고 메모리는 보통 약 25 MB를 사용합니다. 도구의 파일이 바뀔 때 동작하고, 그 외에는 5분마다 가볍게 확인합니다.
 - **한눈에 읽힙니다.** 도구마다 막대 하나를 표시하고, 가장 빠듯한 한도를 이름과 함께 보여 줍니다.
 - **토큰 사용량도 보여 줍니다.** Claude Code, Codex, Grok / Cursor, Kimi Code, WorkBuddy가 오늘, 최근 7일, 최근 30일 동안 사용한 대략적인 토큰 수를 확인할 수 있습니다.
 - **업무용과 개인 계정을 함께 봅니다.** 도구를 클릭하면 모든 계정이 표시됩니다.
