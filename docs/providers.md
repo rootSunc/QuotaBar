@@ -17,9 +17,9 @@ QuotaBar uses the sign-ins your official tools already saved. It never reads bro
 | Kiro 🧪 | Monthly credits | `kiro-cli` | AWS (`GetUsageLimits`) | No |
 | Amp 🧪 | Amp Free daily, or monthly plan | `amp` | `amp usage` | No |
 | Grok CLI 🧪 | Your plan's billing period | `grok` | `cli-chat-proxy.grok.com`, or `grok usage` | No |
-| Kimi Code 🧪 | 5-hour, weekly, monthly | `kimi`, or a key in OpenCode | `api.kimi.com` | With API keys (macOS) |
-| WorkBuddy 🧪 (macOS) | None yet, token usage only | WorkBuddy app | Local logs | China and international |
-| CodeBuddy CLI 🧪 (macOS) | Credits | `codebuddy` | `codebuddy.cn` or `codebuddy.ai` | No |
+| Kimi Code 🧪 | 5-hour, weekly, monthly | `kimi`, or a key in OpenCode | `api.kimi.com` | With API keys |
+| WorkBuddy 🧪 | None yet, token usage only | WorkBuddy app | Local logs | China and international |
+| CodeBuddy CLI 🧪 | Credits | `codebuddy` | `codebuddy.cn` or `codebuddy.ai` | No |
 | GLM Coding Plan 🧪 | 5-hour, weekly, MCP | A key in OpenCode or Claude Code | `api.z.ai` or `open.bigmodel.cn` | Every key it finds |
 | OpenCode Go 🧪 | 5-hour, weekly, monthly | `opencode` | `opencode.ai` | No |
 
@@ -31,7 +31,7 @@ QuotaBar uses the sign-ins your official tools already saved. It never reads bro
 - Accounts your tools aren't using right now update every 6 hours.
 - Click ↻ to update everything now.
 
-## Token usage (macOS)
+## Token usage
 
 Approximate counts, read from logs on your computer. Nothing is sent anywhere.
 
@@ -52,7 +52,7 @@ Approximate counts, read from logs on your computer. Nothing is sent anywhere.
 - **Claude:** choose **Connect Claude Code Live Data…** in the menu to install the plugin. It writes only your usage percentages and reset times to your computer. Without it, Claude updates only occasionally.
 - **Grok and Cursor** share one weekly quota on newer plans, so they appear together. Token counts cover Grok Bot only, because the editor doesn't keep them on your computer.
 - **WorkBuddy** 5.6 and later encrypts its sign-in. QuotaBar doesn't decrypt it, so the quota isn't available.
-- **Not detected?** On a Mac, use **Add Tool or Account** in the menu. Kimi Code, GLM and OpenCode Go accept an API key; for other tools, sign in with the official one.
+- **Not detected?** Use **Add Tool or Account** in the menu. Kimi Code, GLM and OpenCode Go accept an API key; for other tools, sign in with the official one.
 - **Cursor** allows one sign-in at a time. When you add another account, QuotaBar keeps the earlier access token in your macOS keychain or Windows Credential Manager.
 - **Cursor on Windows** also uses the Cursor app's own sign-in, so you don't need the CLI.
 - **Windsurf** (now called Devin) updates its cache only while it's running, so open it to get new numbers.
@@ -69,6 +69,9 @@ QuotaBar uses native Windows sign-ins, not those inside WSL. Most tools use the 
 | GitHub Copilot | `%APPDATA%\GitHub CLI` |
 | Windsurf | `%APPDATA%\Devin` or `%APPDATA%\Windsurf` |
 | Kiro | `%LOCALAPPDATA%\kiro-cli`, not confirmed by official documentation |
+| WorkBuddy, CodeBuddy CLI sign-in | `%LOCALAPPDATA%\CodeBuddyExtension` |
+
+The Grok Bot log location hasn't been confirmed on Windows.
 
 ## Not supported
 

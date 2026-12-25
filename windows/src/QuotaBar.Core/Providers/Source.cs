@@ -25,7 +25,7 @@ public abstract class Source
     {
         [Provider.Claude] = new ClaudeSource(), [Provider.Codex] = new CodexSource(), [Provider.Cursor] = new CursorSource(),
         [Provider.Antigravity] = new AntigravitySource(), [Provider.Copilot] = new CopilotSource(), [Provider.Windsurf] = new WindsurfSource(),
-        [Provider.Kiro] = new KiroSource(), [Provider.Amp] = new AmpSource(), [Provider.Grok] = new GrokSource(), [Provider.Kimi] = new KimiSource(),
+        [Provider.Kiro] = new KiroSource(), [Provider.Amp] = new AmpSource(), [Provider.Grok] = new GrokSource(), [Provider.Kimi] = new KimiSource(), [Provider.WorkBuddy] = new WorkBuddySource(),
         [Provider.GLM] = new GLMSource(), [Provider.OpenCodeGo] = new OpenCodeGoSource(),
     };
 }

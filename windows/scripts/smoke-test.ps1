@@ -20,11 +20,11 @@ Check (Test-Path "$folder\claude-plugin\.claude-plugin\plugin.json") 'Claude Cod
 
 $once = Start-Process $exe '--once' -Wait -PassThru -RedirectStandardOutput "$output\once.txt"
 Get-Content "$output\once.txt" | Write-Host
-Check ($once.ExitCode -eq 0 -and (Get-Content "$output\once.txt").Count -ge 13) 'every tool is checked without a crash'
+Check ($once.ExitCode -eq 0 -and (Get-Content "$output\once.txt").Count -ge 14) 'every tool is checked without a crash'
 
 foreach ($language in @('en'), @('zh', '--zh')) {
     $p = Start-Process $exe (@('--png', "`"$output\$($language[0])`"") + $language[1..9]) -Wait -PassThru
-    Check ($p.ExitCode -eq 0 -and (Get-ChildItem "$output\$($language[0])\*.png").Count -eq 8) "UI renders ($($language[0]))"
+    Check ($p.ExitCode -eq 0 -and (Get-ChildItem "$output\$($language[0])\*.png").Count -eq 12) "UI renders ($($language[0]))"
 }
 
 Start-Process $exe '--open-panel'

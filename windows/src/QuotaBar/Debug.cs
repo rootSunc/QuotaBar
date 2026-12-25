@@ -43,8 +43,34 @@ internal static class Debug
             Make(Provider.Codex, "me@example.com", "Pro", [(Kind.FiveHour, 35, 0.7, null), (Kind.Weekly, 85, 60, null)]),
             Make(Provider.Cursor, "me@example.com", "Pro", [(Kind.Weekly, 70, 90, null), (Kind.Monthly, 0, 400, null)], minutes: 95, error: Failure.Offline, stale: true),
             Make(Provider.Antigravity, L("Default account", "默认账户"), null, [(Kind.FiveHour, 20, 3, "Gemini"), (Kind.Weekly, 96, 50, "Gemini"), (Kind.FiveHour, 40, -1, "Claude/GPT"), (Kind.Weekly, 0, 168, "Claude/GPT")]),
-            Make(Provider.Copilot, "octocat", "Business", [(Kind.Monthly, null, 170, null)], minutes: 20),
+            Make(Provider.Kimi, L("Default account", "默认账户"), null, [(Kind.FiveHour, 42, 1.6, null), (Kind.Weekly, 58, 100, null)], minutes: 6),
+            new(new(Provider.WorkBuddy, "demo", "WorkBuddy", null, true), "WorkBuddy", true, null, Failure.TokensOnly),
         ];
+    }
+
+    /// 每个产品最近几天的用量，单位百万，今天排在最前
+    private static TokenStats DemoTokens(DateTimeOffset now)
+    {
+        var stats = new TokenStats();
+        foreach (var (provider, values) in new (Provider, double[])[]
+        {
+            (Provider.Claude, [18, 26, 15, 9, 0, 14, 13, 21, 17, 9, 4, 1, 6, 12]), (Provider.Codex, [7, 14, 21, 11, 0, 0, 0, 11]),
+            (Provider.Cursor, [2, 1, 3, 0, 0, 2]), (Provider.Kimi, [3, 5, 2, 4, 1]), (Provider.WorkBuddy, [1.4, 0.8, 2.1, 0, 0.6, 1.2]),
+        })
+            foreach (var (back, value) in values.Index())
+            {
+                var name = TokenStats.Day(back, now);
+                if (!stats.Days.TryGetValue(name, out var day)) stats.Days[name] = day = [];
+                day[provider] = new((long)(value * 1e6), (long)(value * 19e6));
+            }
+        return stats;
+    }
+
+    private static void Save(int height, string file, Action<Graphics> draw)
+    {
+        using var bitmap = new Bitmap(Canvas.Width * 2, height * 2);
+        using (var graphics = Graphics.FromImage(bitmap)) draw(graphics);
+        bitmap.Save(file, ImageFormat.Png);
     }
 
     public static int Render(string folder, bool chinese)
@@ -53,17 +79,19 @@ internal static class Debug
         Directory.CreateDirectory(folder);
         var now = DateTimeOffset.UtcNow;
         var rows = Demo(now);
+        var tokens = new TokenView { Stats = DemoTokens(now) };
         foreach (var theme in new[] { new Theme(false), new Theme(true) })
         {
             var name = theme.Dark ? "dark" : "light";
             foreach (var open in new[] { false, true })
             {
-                var view = new PanelView { Rows = rows };
+                var view = new PanelView { Rows = rows, ShowsTokens = true, TokensToday = tokens.Stats.Today(now) };
                 if (open) view.Expanded.UnionWith(ProviderInfo.All);
-                using var bitmap = new Bitmap(PanelView.Width * 2, view.Height * 2);
-                using (var graphics = Graphics.FromImage(bitmap)) view.Draw(graphics, theme, 2, now);
-                bitmap.Save(Path.Combine(folder, $"{(open ? "panel-expanded" : "panel")}-{name}.png"), ImageFormat.Png);
+                Save(view.Height, Path.Combine(folder, $"{(open ? "panel-expanded" : "panel")}-{name}.png"), graphics => view.Draw(graphics, theme, 2, now));
             }
+            Save(tokens.Height(now), Path.Combine(folder, $"tokens-{name}.png"), graphics => tokens.Draw(graphics, theme, 2, now));
+            var empty = new PanelView { ShowsTokens = true };
+            Save(empty.Height, Path.Combine(folder, $"empty-{name}.png"), graphics => empty.Draw(graphics, theme, 2, now));
             foreach (var size in new[] { 16, 32 })
             {
                 using var sheet = new Bitmap(size * 3, size * 3 / 2);

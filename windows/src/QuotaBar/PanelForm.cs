@@ -4,17 +4,19 @@ namespace QuotaBar;
 internal sealed class PanelForm : Form
 {
     private readonly PanelView view = new();
+    private readonly TokenView tokens = new();
+    private bool showsTokens;
     private readonly Point anchor;
-    private readonly Action refresh;
-    private readonly Action<Control, Point> menu;
+    private readonly Action refresh, countTokens;
+    private readonly Action<Control, Point> menu, add;
     private readonly System.Windows.Forms.Timer clock = new() { Interval = 30_000 };   // 更新倒计时
     /// 弹出菜单时面板会失去焦点，这时不关闭
     [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
     public bool KeepOpen { get; set; }
 
-    public PanelForm(Point anchor, Action refresh, Action<Control, Point> menu)
+    public PanelForm(Point anchor, Action refresh, Action countTokens, Action<Control, Point> menu, Action<Control, Point> add)
     {
-        (this.anchor, this.refresh, this.menu) = (anchor, refresh, menu);
+        (this.anchor, this.refresh, this.countTokens, this.menu, this.add) = (anchor, refresh, countTokens, menu, add);
         AutoScaleMode = AutoScaleMode.None;
         FormBorderStyle = FormBorderStyle.None;
         StartPosition = FormStartPosition.Manual;
@@ -25,7 +27,7 @@ internal sealed class PanelForm : Form
         ResizeRedraw = true;
         Text = "QuotaBar";
         Location = anchor;   // 先放到托盘所在的屏幕，才能得到那块屏幕的缩放比例
-        clock.Tick += (_, _) => Invalidate();
+        clock.Tick += (_, _) => { if (showsTokens) countTokens(); Invalidate(); };
         clock.Start();
     }
 
@@ -49,17 +51,29 @@ internal sealed class PanelForm : Form
         Native.DwmSetWindowAttribute(Handle, 33, ref round, sizeof(int));
     }
 
-    public void Show(IReadOnlyList<Row> rows, bool isLoaded, bool isRefreshing)
+    public void Show(Scheduler scheduler, TokenCounter counter)
     {
-        (view.Rows, view.IsLoaded, view.IsRefreshing) = (rows, isLoaded, isRefreshing);
+        (view.Rows, view.IsLoaded, view.IsRefreshing) = (scheduler.Rows, scheduler.IsLoaded, scheduler.IsRefreshing);
+        (view.ShowsTokens, view.TokensToday) = (counter.IsEnabled, counter.Stats.Today(DateTimeOffset.UtcNow));
+        (tokens.Stats, tokens.IsScanning) = (counter.Stats, counter.IsScanning);
+        showsTokens &= counter.IsEnabled;
         Arrange();
+    }
+
+    /// 在额度和 Token 用量之间切换
+    public void Switch(bool toTokens)
+    {
+        if (showsTokens == toTokens) return;
+        (showsTokens, offset, view.Focused) = (toTokens, 0, null);
+        Arrange();
+        if (toTokens) countTokens();
     }
 
     private void Arrange()
     {
         var area = Screen.FromPoint(anchor).WorkingArea;
         var gap = (int)(10 * Zoom);
-        var size = new Size((int)(PanelView.Width * Zoom), (int)Math.Ceiling(view.Height * Zoom));
+        var size = new Size((int)(Canvas.Width * Zoom), (int)Math.Ceiling((showsTokens ? tokens.Height(DateTimeOffset.UtcNow) : view.Height) * Zoom));
         // 全部展开后可能比屏幕还高，超出的部分用滚轮看
         var height = Math.Min(size.Height, area.Height - gap * 2);
         limit = size.Height - height;
@@ -69,7 +83,7 @@ internal sealed class PanelForm : Form
         var y = anchor.Y < area.Top + area.Height / 2 ? area.Top + gap : area.Bottom - height - gap;
         Bounds = new Rectangle(x, y, size.Width, height);
         AccessibleName = "QuotaBar";
-        AccessibleDescription = string.Join("; ", view.Rows.Select(row => $"{row.Account.Provider.Name()} {row.Name}: " + string.Join(", ", row.Windows.Select(window =>
+        AccessibleDescription = showsTokens ? tokens.Description(DateTimeOffset.UtcNow) : string.Join("; ", view.Rows.Select(row => $"{row.Account.Provider.Name()} {row.Name}: " + string.Join(", ", row.Windows.Select(window =>
             window.Current(DateTimeOffset.UtcNow) is { } used ? $"{window.Label} {Format.Round(used)}%" : window.UnlimitedText).DefaultIfEmpty(row.Error?.Text ?? L("No data", "无数据")))));
         Invalidate();
     }
@@ -79,7 +93,7 @@ internal sealed class PanelForm : Form
     {
         var theme = Theme.Apps;
         e.Graphics.TranslateTransform(0, -offset);
-        view.Draw(e.Graphics, theme, Zoom, DateTimeOffset.UtcNow);
+        if (showsTokens) tokens.Draw(e.Graphics, theme, Zoom, DateTimeOffset.UtcNow); else view.Draw(e.Graphics, theme, Zoom, DateTimeOffset.UtcNow);
         e.Graphics.ResetTransform();
         using var pen = new Pen(theme.Border);
         if (Environment.OSVersion.Version.Build < 22000) e.Graphics.DrawRectangle(pen, 0, 0, Width - 1, Height - 1);   // Windows 11 自己画边框
@@ -93,18 +107,24 @@ internal sealed class PanelForm : Form
         var point = ToView(e.Location);
         if (e.Button == MouseButtons.Right) menu(this, e.Location);
         else if (e.Button != MouseButtons.Left) return;
-        else if (PanelView.MenuButton.Contains(point)) OpenMenu();
+        else if (Canvas.MenuButton.Contains(point)) OpenMenu();
+        else if (showsTokens) { if (TokenView.BackButton.Contains(point)) Switch(false); }
+        else if (view.ShowsTokens && PanelView.TokensButton.Contains(point)) Switch(true);
+        else if (view.IsEmpty && PanelView.AddButton.Contains(point)) OpenAdd();
         else if (PanelView.RefreshButton.Contains(point)) refresh();
         else if (view.ProductAt(point) is { } provider) { view.Toggle(provider); Arrange(); }
     }
-    private void OpenMenu() => menu(this, new Point((int)(PanelView.MenuButton.X * Zoom), (int)(PanelView.MenuButton.Bottom * Zoom) - offset));
+    private void OpenMenu() => menu(this, new Point((int)(Canvas.MenuButton.X * Zoom), (int)(Canvas.MenuButton.Bottom * Zoom) - offset));
+    private void OpenAdd() => add(this, new Point((int)(PanelView.AddButton.X * Zoom), (int)(PanelView.AddButton.Bottom * Zoom) - offset));
 
     protected override void OnMouseMove(MouseEventArgs e)
     {
         base.OnMouseMove(e);
         var point = ToView(e.Location);
-        var provider = view.ProductAt(point);
-        Cursor = provider != null || PanelView.MenuButton.Contains(point) || PanelView.RefreshButton.Contains(point) ? Cursors.Hand : Cursors.Default;
+        var provider = showsTokens ? null : view.ProductAt(point);
+        var onButton = Canvas.MenuButton.Contains(point) || (showsTokens ? TokenView.BackButton.Contains(point)
+            : PanelView.RefreshButton.Contains(point) || (view.ShowsTokens && PanelView.TokensButton.Contains(point)) || (view.IsEmpty && PanelView.AddButton.Contains(point)));
+        Cursor = provider != null || onButton ? Cursors.Hand : Cursors.Default;
         Focus(provider);
     }
     protected override void OnMouseLeave(EventArgs e) { base.OnMouseLeave(e); Focus(null); }
@@ -119,12 +139,15 @@ internal sealed class PanelForm : Form
 
     protected override bool ProcessCmdKey(ref Message message, Keys keys)
     {
-        var providers = view.Sections.Select(section => section.Provider).ToList();
+        List<Provider> providers = showsTokens ? [] : view.Sections.Select(section => section.Provider).ToList();
         var index = view.Focused is { } focused ? providers.IndexOf(focused) : -1;
         switch (keys)
         {
             case Keys.Escape: Close(); return true;
             case Keys.F5: refresh(); return true;
+            case Keys.Back or Keys.Left when showsTokens: Switch(false); return true;
+            case Keys.T or Keys.Right when !showsTokens && view.ShowsTokens: Switch(true); return true;
+            case Keys.Enter or Keys.Space when !showsTokens && view.IsEmpty: OpenAdd(); return true;
             case Keys.Apps or (Keys.Shift | Keys.F10): OpenMenu(); return true;
             case Keys.Down or Keys.Tab when providers.Count > 0: Focus(providers[(index + 1) % providers.Count]); return true;
             case Keys.Up or (Keys.Shift | Keys.Tab) when providers.Count > 0: Focus(providers[index <= 0 ? ^1 : index - 1]); return true;

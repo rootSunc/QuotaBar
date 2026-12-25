@@ -69,11 +69,11 @@ public sealed class RuleTests : IDisposable
 
         var status = TrayStatus.From(rows, null, Now);
         Assert.Equal([(Provider.Claude, 30), (Provider.Cursor, 0)], status.Bars);
-        Assert.Equal("Claude 30%\nCursor 0%", status.Tooltip);
+        Assert.Equal("Claude 30%\nGrok / Cursor 0%", status.Tooltip);
         Assert.NotEqual(status, status with { Update = "9.9" });
 
         var many = TrayStatus.From(ProviderInfo.All.Select((provider, index) => Row(provider, true, Hours(Kind.Weekly, index * 8, 96))).ToList(), "10.20.30", Now);
-        Assert.Equal([Provider.Grok, Provider.Kimi, Provider.GLM, Provider.OpenCodeGo], many.Visible.Select(bar => bar.Provider));
+        Assert.Equal([Provider.Kimi, Provider.WorkBuddy, Provider.GLM, Provider.OpenCodeGo], many.Visible.Select(bar => bar.Provider));
         Assert.InRange(many.Tooltip.Length, 60, 127);   // 超过会让系统报错
     }
 
@@ -138,6 +138,22 @@ public sealed class RuleTests : IDisposable
         Assert.Empty(Settings.Load().Names);
     }
 
+    [Fact]
+    public void SavedKeys()
+    {
+        var id = KeyStore.Id("sk-test-12345", "api.z.ai");
+        var account = new Account(Provider.GLM, id, "GLM", null, true);
+        Assert.DoesNotContain("sk-test", id);
+        Assert.True(KeyStore.Owns(account));
+        Assert.Equal("api.z.ai", KeyStore.Host(account));
+        Assert.All(["short", "has space in it", "quote\"injected", "中文密钥中文密钥"], key => Assert.False(KeyStore.IsValid(key)));
+        var settings = new Settings { Keys = [new(Provider.GLM, id, "GLM")] }.Copy();
+        Assert.Equal([account], Source.All[Provider.GLM].Discover(settings));
+        Assert.Empty(Source.All[Provider.Kimi].Discover(settings));
+        // 域名不在名单里的密钥不会被发出去
+        Assert.Equal(Failure.SignedOut, Source.All[Provider.GLM].Remote(account with { Id = "key-0@evil.example" }).Error);
+    }
+
     /// 从 Windows 上的实际位置找到登录
     [Fact]
     public void FindsSignIns()
@@ -173,6 +189,15 @@ public sealed class RuleTests : IDisposable
         Database([".local", "share", "opencode", "opencode.db"], """CREATE TABLE credential(integration_id TEXT, active INT, value TEXT); INSERT INTO credential VALUES('opencode-go',1,'{"type":"api","key":"k"}'),('zai-coding-plan',0,'{"type":"api","key":"old"}');""");
         Only(Provider.OpenCodeGo);
         Assert.Empty(Source.All[Provider.GLM].Discover(new Settings()));   // 已停用的登录不算
+
+        string[] shared = ["AppData", "Local", "CodeBuddyExtension", "Data", "Public", "auth"];
+        Write("""{"account":{"uid":"w"},"auth":{"accessToken":{"$wbEncrypted":1,"envelope":"x"}}}""", ".workbuddy", "auth", "workbuddy-desktop.info");
+        Write("""{"account":{"uid":"c"},"auth":{"accessToken":"t","domain":"evil.example"}}""", [.. shared, "Tencent-Cloud.coding-copilot.info"]);
+        var buddies = Source.All[Provider.WorkBuddy].Discover(new Settings()).ToList();
+        Assert.Equal(["WorkBuddy:workbuddy_w", "WorkBuddy:codebuddy_c"], buddies.Select(account => account.Key));
+        Assert.All(buddies, account => Assert.Equal(Failure.TokensOnly, Source.All[Provider.WorkBuddy].Remote(account).Error));   // 加密的登录和陌生域名都不联网
+        Write("", ".workbuddy", "auth", "workbuddy-desktop.info.logged-out");
+        Assert.Equal("CodeBuddy", Only(Provider.WorkBuddy).Label);
     }
 
     [Fact]
@@ -203,6 +228,12 @@ public sealed class RuleTests : IDisposable
         Assert.Equal(secret, Credentials.Read(target));
         Credentials.Delete(target);
         Assert.Null(Credentials.Read(target));
+
+        var account = new Account(Provider.Kimi, KeyStore.Id("test-" + target), "", null, true);
+        Assert.True(KeyStore.Save("test-key-123", account));
+        Assert.Equal("test-key-123", KeyStore.Read(account));
+        KeyStore.Delete(account);
+        Assert.Null(KeyStore.Read(account));
     }
 
     /// 完整走一遍：发现账户、读本地数据、收到文件变化后更新

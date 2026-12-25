@@ -3,13 +3,15 @@ using System.Text.Json.Serialization;
 namespace QuotaBar;
 
 [JsonConverter(typeof(JsonStringEnumConverter<Provider>))]
-public enum Provider { Claude, Codex, Cursor, Antigravity, Copilot, Windsurf, Kiro, Amp, Grok, Kimi, GLM, OpenCodeGo }
+public enum Provider { Claude, Codex, Cursor, Antigravity, Copilot, Windsurf, Kiro, Amp, Grok, Kimi, WorkBuddy, GLM, OpenCodeGo }
 
 public static class ProviderInfo
 {
     public static readonly Provider[] All = Enum.GetValues<Provider>();
     public static string Name(this Provider provider) => provider switch
     {
+        Provider.Cursor => "Grok / Cursor",
+        Provider.Grok => "Grok CLI",
         Provider.Kimi => "Kimi Code",
         Provider.OpenCodeGo => "OpenCode Go",
         _ => provider.ToString(),

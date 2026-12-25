@@ -3,6 +3,8 @@ using System.Text.Json;
 namespace QuotaBar;
 
 public sealed record SavedLogin(string Id, string Label);
+/// 手动填写的 API 密钥。密钥本身在凭据管理器里
+public sealed record SavedKey(Provider Provider, string Id, string Label);
 public sealed record SeenLogin(string Id, DateTimeOffset Since);
 
 public sealed class Settings
@@ -17,6 +19,8 @@ public sealed class Settings
     /// 已经默认开启过登录时启动。之后以用户的选择为准
     public bool LoginItemSet { get; set; }
     public Language Language { get; set; } = Language.En;
+    public List<SavedKey> Keys { get; set; } = [];
+    public bool CountsTokens { get; set; } = true;
     public bool ChecksForUpdates { get; set; } = true;
 
     private static string File => Path.Combine(Paths.Support, "settings.json");

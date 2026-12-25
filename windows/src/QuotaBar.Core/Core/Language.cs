@@ -31,4 +31,5 @@ public sealed record Failure(Func<string> Message, string Id)
     public static readonly Failure TooFrequent = Make("tooFrequent", "Too many checks", "查询过于频繁");
     public static readonly Failure NoCopilot = Make("noCopilot", "No Copilot on this account", "该账户没有 Copilot");
     public static readonly Failure NoPlan = Make("noPlan", "No quota plan on this account", "该账户没有额度套餐");
+    public static readonly Failure TokensOnly = Make("tokensOnly", "Quota not available yet, token usage only", "暂不支持额度，只有 Token 用量");
 }

@@ -31,6 +31,16 @@ public class ProviderTests
     }
 
     [Fact]
+    public void CodeBuddy()
+    {
+        var reading = WorkBuddySource.ParseUsage(Parse("""{"code":0,"data":{"SubscriptionPackageName":"体验版","Packages":[{"CycleTotalCapacity":"500","CycleRemainCapacity":"450","CycleUsedCapacity":"50"},{"CycleTotalCapacity":"500","CycleRemainCapacity":"300"}]}}"""), Now);
+        Used(reading, 25);
+        Assert.Equal("体验版", reading!.Plan);
+        Assert.Null(WorkBuddySource.ParseUsage(Parse("""{"code":0,"data":{"Packages":[]}}"""), Now));   // 没有资源包时用量未知
+        Assert.Null(WorkBuddySource.User(Parse("""{"account":{"uid":""}}""")));
+    }
+
+    [Fact]
     public void CodexLog()
     {
         static string Line(string time, string id, int used) => $$$$"""{"timestamp":"{{{{time}}}}","payload":{"type":"token_count","rate_limits":{"limit_id":"{{{{id}}}}","primary":{"used_percent":{{{{used}}}},"window_minutes":10080,"resets_at":1798483887},"secondary":null,"plan_type":"pro"}}}""";

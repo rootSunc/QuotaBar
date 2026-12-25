@@ -2,10 +2,10 @@
 
 ## Unreleased
 
-- Added a token usage panel on macOS: approximate totals for Claude Code, Codex, Grok Bot, Kimi Code, WorkBuddy and CodeBuddy CLI over today, 7 days and 30 days. Open it from the chart button. On by default; turn it off in the menu.
-- Added WorkBuddy on macOS (token usage only, because its sign-in is encrypted) and CodeBuddy CLI (quota and tokens).
-- On macOS, Cursor is now shown as Grok / Cursor, since the two share one plan.
-- On macOS, tools that aren't detected can be added from the menu, with an API key for Kimi Code, GLM and OpenCode Go.
+- Added a token usage panel: approximate totals for Claude Code, Codex, Grok Bot, Kimi Code, WorkBuddy and CodeBuddy CLI over today, 7 days and 30 days. Open it from the chart button. On by default; turn it off in the menu.
+- Added WorkBuddy (token usage only, because its sign-in is encrypted) and CodeBuddy CLI (quota and tokens).
+- Cursor is now shown as Grok / Cursor, since the two share one plan.
+- Tools that aren't detected can be added from the menu, with an API key for Kimi Code, GLM and OpenCode Go.
 - Simplified the macOS menu bar item: up to four bars and one percentage. Only the bar closest to its limit is colored, and the tool's name is in the tooltip.
 
 ## 0.4.0 (2026-12-25)

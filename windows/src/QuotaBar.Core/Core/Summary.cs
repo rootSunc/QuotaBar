@@ -28,7 +28,7 @@ public sealed class Summary
         var idle = windows.Where(w => w.IsIdle(now)).ToList();
         if (idle.Count > 0) Tags.Add(new(TagKind.Idle, idle.Count == 1 ? $"{idle[0].Label} 0%" : L($"{idle.Count} at 0%", $"{idle.Count} 项 0%")));
         if (windows.Any(w => w.IsExpired(now)) || rows.Any(row => row.IsStale)) Tags.Add(new(TagKind.Problem, L("Needs refresh", "待刷新")));
-        else if (rows.Any(row => row.Error != null)) Tags.Add(new(TagKind.Problem, L("Check failed", "查询失败")));
+        else if (rows.Any(row => row.Error != null && row.Error != Failure.TokensOnly)) Tags.Add(new(TagKind.Problem, L("Check failed", "查询失败")));
     }
 }
 

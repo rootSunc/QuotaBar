@@ -17,9 +17,9 @@ QuotaBar 使用官方工具已经保存的登录。它不读取浏览器 cookie�
 | Kiro 🧪 | 每月 credits | `kiro-cli` | AWS（`GetUsageLimits`） | 不支持 |
 | Amp 🧪 | Amp Free 每天，或每月套餐 | `amp` | `amp usage` | 不支持 |
 | Grok CLI 🧪 | 套餐的计费周期 | `grok` | `cli-chat-proxy.grok.com`，或 `grok usage` | 不支持 |
-| Kimi Code 🧪 | 5 小时、每周、每月 | `kimi`，或 OpenCode 里的密钥 | `api.kimi.com` | 可填多个密钥（macOS） |
-| WorkBuddy 🧪（macOS） | 暂无，只有 Token 用量 | WorkBuddy 应用 | 本机日志 | 国内版和国际版 |
-| CodeBuddy CLI 🧪（macOS） | credits | `codebuddy` | `codebuddy.cn` 或 `codebuddy.ai` | 不支持 |
+| Kimi Code 🧪 | 5 小时、每周、每月 | `kimi`，或 OpenCode 里的密钥 | `api.kimi.com` | 可填多个密钥 |
+| WorkBuddy 🧪 | 暂无，只有 Token 用量 | WorkBuddy 应用 | 本机日志 | 国内版和国际版 |
+| CodeBuddy CLI 🧪 | credits | `codebuddy` | `codebuddy.cn` 或 `codebuddy.ai` | 不支持 |
 | GLM Coding Plan 🧪 | 5 小时、每周、MCP | OpenCode 或 Claude Code 里的密钥 | `api.z.ai` 或 `open.bigmodel.cn` | 显示找到的每个密钥 |
 | OpenCode Go 🧪 | 5 小时、每周、每月 | `opencode` | `opencode.ai` | 不支持 |
 
@@ -31,7 +31,7 @@ QuotaBar 使用官方工具已经保存的登录。它不读取浏览器 cookie�
 - 当前没在使用的账户：每 6 小时更新。
 - 点 ↻ 可以立即全部更新。
 
-## Token 用量（macOS）
+## Token 用量
 
 从本机日志统计的大致数字，不会发送到任何地方。
 
@@ -52,7 +52,7 @@ QuotaBar 使用官方工具已经保存的登录。它不读取浏览器 cookie�
 - **Claude**：在菜单里选“连接 Claude Code 实时数据…”可安装插件，它只把已用百分比和重置时间写到本机。不装的话，Claude 只能不定时更新。
 - **Grok 和 Cursor** 在新套餐里共用一份每周额度，所以合并显示。Token 只统计 Grok Bot，编辑器没有在本机留下 token 记录。
 - **WorkBuddy** 5.6 起把登录加密。QuotaBar 不解密，所以看不到剩余额度。
-- **没有检测到？** 在 Mac 上用菜单里的“添加工具或账户”。Kimi Code、GLM 和 OpenCode Go 可以填 API 密钥，其他工具请用官方工具登录。
+- **没有检测到？** 用菜单里的“添加工具或账户”。Kimi Code、GLM 和 OpenCode Go 可以填 API 密钥，其他工具请用官方工具登录。
 - **Cursor** 同时只能登录一个账户。添加新账户时，QuotaBar 会把之前的 access token 存进 macOS 钥匙串或 Windows 凭据管理器。
 - Windows 上的 **Cursor** 也会使用 Cursor 应用自己的登录，不必安装 CLI。
 - **Windsurf**（现已改名 Devin）只在运行时更新缓存，打开它才有新数据。
@@ -69,6 +69,9 @@ QuotaBar 使用 Windows 本机的登录，不读取 WSL 里的。多数工具和
 | GitHub Copilot | `%APPDATA%\GitHub CLI` |
 | Windsurf | `%APPDATA%\Devin` 或 `%APPDATA%\Windsurf` |
 | Kiro | `%LOCALAPPDATA%\kiro-cli`，没有官方文档确认 |
+| WorkBuddy、CodeBuddy CLI 的登录 | `%LOCALAPPDATA%\CodeBuddyExtension` |
+
+Grok Bot 日志在 Windows 上的位置还没有确认。
 
 ## 不支持的
 

@@ -33,11 +33,11 @@ public sealed class OpenCodeGoSource : Source
 
     private static string? Key() => OpenCode.Key(["opencode-go", "opencode"], legacy: ["opencode-go"]);
 
-    public override IEnumerable<Account> Discover(Settings settings) => Key() == null ? [] : [Default(Provider.OpenCodeGo)];
+    public override IEnumerable<Account> Discover(Settings settings) => (Key() == null ? [] : new[] { Default(Provider.OpenCodeGo) }).Concat(KeyStore.Accounts(Provider.OpenCodeGo, settings));
 
     public override FetchResult Remote(Account account)
     {
-        if (Key() is not { } key) return Failure.SignedOut;
+        if ((KeyStore.Owns(account) ? KeyStore.Read(account) : Key()) is not { } key) return Failure.SignedOut;
         var response = Http.Send("https://opencode.ai/zen/go/v1/usage", Http.Bearer(key));
         return response.Status != 200 ? Http.Problem(response) : FetchResult.Of(ParseUsage(Parse(response.Body), DateTimeOffset.UtcNow));
     }

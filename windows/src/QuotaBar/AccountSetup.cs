@@ -61,7 +61,47 @@ internal static class AccountSetup
             try { FileSystem.DeleteDirectory(home, UIOption.OnlyErrorDialogs, RecycleOption.SendToRecycleBin); }
             catch (Exception e) when (e is IOException or OperationCanceledException or UnauthorizedAccessException) { }
         }
+        else if (KeyStore.Owns(account)) KeyStore.Delete(account);
         else if (account is { Provider: Provider.Cursor, IsCurrent: false }) CursorSource.DeleteSaved(account.Id);
+    }
+}
+
+/// 没有自动检测到时，用户可以怎么添加
+internal static class ManualSetup
+{
+    /// 可以填 API 密钥的服务，以及密钥对应的官方域名。没有列出的只能通过官方工具登录
+    public static (string Name, string? Host)[] KeyHosts(this Provider provider) => provider switch
+    {
+        Provider.Kimi => [("Kimi Code", null)],
+        Provider.GLM => [("GLM · Z.ai", "api.z.ai"), ("GLM · " + L("Zhipu", "智谱"), "open.bigmodel.cn")],
+        Provider.OpenCodeGo => [("OpenCode Go", null)],
+        _ => [],
+    };
+
+    public static string Website(this Provider provider) => provider switch
+    {
+        Provider.Claude => "https://claude.com/claude-code",
+        Provider.Codex => "https://openai.com/codex",
+        Provider.Cursor or Provider.Grok => "https://grok.com",
+        Provider.Antigravity => "https://antigravity.google",
+        Provider.Copilot => "https://cli.github.com",
+        Provider.Windsurf => "https://windsurf.com",
+        Provider.Kiro => "https://kiro.dev",
+        Provider.Amp => "https://ampcode.com",
+        Provider.Kimi => "https://www.kimi.com/code",
+        Provider.WorkBuddy => "https://www.workbuddy.cn",
+        Provider.GLM => "https://z.ai",
+        _ => "https://opencode.ai",
+    };
+
+    /// 保存密钥并向官方接口查一次，被拒绝就删掉。返回错误说明；null 表示成功。在后台线程调用
+    public static string? AddKey(string key, Account account)
+    {
+        if (!KeyStore.Save(key, account)) return L("Couldn't save the key to Windows Credential Manager.", "无法把密钥保存到 Windows 凭据管理器。");
+        var error = Source.All[account.Provider].Remote(account).Error;
+        if (error != Failure.SignedOut && error != Failure.NoPlan) return null;
+        KeyStore.Delete(account);
+        return error == Failure.SignedOut ? L("The service rejected this key.", "服务拒绝了这个密钥。") : error.Text;
     }
 }
 

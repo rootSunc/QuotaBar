@@ -25,11 +25,14 @@ public sealed class GLMSource : Source
     /// 用密钥的摘要区分账户，密钥本身不落盘
     public static string Id(Login login) => Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(login.Key)))[..12];
 
-    public override IEnumerable<Account> Discover(Settings settings) => Logins().DistinctBy(Id).Select((login, index) => new Account(Provider.GLM, Id(login), login.Label, null, index == 0));
+    public override IEnumerable<Account> Discover(Settings settings) => Logins().DistinctBy(Id).Select((login, index) => new Account(Provider.GLM, Id(login), login.Label, null, index == 0)).Concat(KeyStore.Accounts(Provider.GLM, settings));
 
     public override FetchResult Remote(Account account)
     {
-        if (Logins().FirstOrDefault(login => Id(login) == account.Id) is not { } login) return Failure.SignedOut;
+        // 手动填写的密钥也只发往官方域名
+        var found = !KeyStore.Owns(account) ? Logins().FirstOrDefault(login => Id(login) == account.Id)
+            : KeyStore.Host(account) is { } host && Hosts.Contains(host) && KeyStore.Read(account) is { } key ? new Login(key, host, "") : null;
+        if (found is not { } login) return Failure.SignedOut;
         var response = Http.Send($"https://{login.Host}/api/monitor/usage/quota/limit", Http.Bearer(login.Key));
         if (response.Status != 200) return Http.Problem(response);
         var root = Parse(response.Body);

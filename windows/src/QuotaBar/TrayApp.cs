@@ -7,6 +7,7 @@ internal sealed class TrayApp : ApplicationContext
 {
     private readonly Control invoker = new();
     private readonly Scheduler scheduler;
+    private readonly TokenCounter tokens;
     private readonly NotifyIcon icon = new();
     private readonly System.Windows.Forms.Timer updateTimer = new() { Interval = 6 * 3600 * 1000 };
     private PanelForm? panel;
@@ -15,7 +16,7 @@ internal sealed class TrayApp : ApplicationContext
     private string? update;
     private Settings Settings => scheduler.Settings;
 
-    public TrayApp(bool openPanel)
+    public TrayApp(bool openPanel, bool openTokens)
     {
         invoker.CreateControl();
         _ = invoker.Handle;
@@ -28,13 +29,16 @@ internal sealed class TrayApp : ApplicationContext
         SystemEvents.UserPreferenceChanged += PreferenceChanged;
         SystemEvents.PowerModeChanged += PowerChanged;
         scheduler.Start();
+        tokens = new(Post);
+        tokens.Changed += UpdatePanel;
+        if (Settings.CountsTokens) tokens.Start();
 
         // 首次运行安装版时默认开启登录时启动，之后以用户的选择为准
         if (!Settings.LoginItemSet && LoginItem.IsInstalled) { LoginItem.Enabled = true; Settings.LoginItemSet = true; Settings.Save(); }
         updateTimer.Tick += (_, _) => CheckForUpdate();
         updateTimer.Start();
         CheckForUpdate();
-        if (openPanel) Task.Delay(1500).ContinueWith(_ => Post(OpenPanel), TaskScheduler.Default);
+        if (openPanel || openTokens) Task.Delay(1500).ContinueWith(_ => Post(openTokens ? OpenTokens : OpenPanel), TaskScheduler.Default);
     }
 
     private void Post(Action action)
@@ -57,6 +61,7 @@ internal sealed class TrayApp : ApplicationContext
             icon.Dispose();
             updateTimer.Dispose();
             scheduler.Dispose();
+            tokens.Dispose();
             invoker.Dispose();
         }
         base.Dispose(disposing);
@@ -101,15 +106,11 @@ internal sealed class TrayApp : ApplicationContext
     private void OpenPanel()
     {
         if (panel != null) return;
-        panel = new PanelForm(Cursor.Position, () => scheduler.Refresh(Trigger.Manual), (control, point) =>
+        panel = new PanelForm(Cursor.Position, () => scheduler.Refresh(Trigger.Manual), tokens.Refresh, (control, point) => ShowMenu(Menu(), control, point), (control, point) =>
         {
-            var menu = Menu();
-            if (panel is { } open)
-            {
-                open.KeepOpen = true;
-                menu.Closed += (_, _) => { open.KeepOpen = false; if (!open.IsDisposed && Form.ActiveForm != open) open.Activate(); };
-            }
-            menu.Show(control, point);
+            var menu = NewMenu();
+            FillAddMenu(menu.Items);
+            ShowMenu(menu, control, point);
         });
         panel.FormClosed += (_, _) => { panel = null; panelClosed = DateTime.UtcNow; };
         UpdatePanel();
@@ -120,21 +121,41 @@ internal sealed class TrayApp : ApplicationContext
         scheduler.Refresh(Trigger.Open);
     }
 
-    private void UpdatePanel() => panel?.Show(scheduler.Rows, scheduler.IsLoaded, scheduler.IsRefreshing);
+    private void OpenTokens() { OpenPanel(); panel?.Switch(toTokens: true); }
+
+    /// 菜单打开期间面板不关闭
+    private void ShowMenu(ContextMenuStrip menu, Control control, Point point)
+    {
+        if (panel is { } open)
+        {
+            open.KeepOpen = true;
+            menu.Closed += (_, _) => { open.KeepOpen = false; if (!open.IsDisposed && Form.ActiveForm != open) open.Activate(); };
+        }
+        menu.Show(control, point);
+    }
+
+    private void UpdatePanel() => panel?.Show(scheduler, tokens);
 
     // 菜单
 
-    private ContextMenuStrip Menu()
+    private ContextMenuStrip NewMenu()
     {
         var menu = new ContextMenuStrip();
         menu.Closed += (_, _) => Post(menu.Dispose);
+        return menu;
+    }
+
+    private ContextMenuStrip Menu()
+    {
+        var menu = NewMenu();
         var items = menu.Items;
         if (update is { } version)
         {
-            Add(items, L($"Download QuotaBar {version}…", $"下载 QuotaBar {version}…"), () => Process.Start(new ProcessStartInfo(UpdateChecker.ReleasePage(version)) { UseShellExecute = true })?.Dispose());
+            Add(items, L($"Download QuotaBar {version}…", $"下载 QuotaBar {version}…"), () => OpenWebsite(UpdateChecker.ReleasePage(version)));
             items.Add(new ToolStripSeparator());
         }
         Add(items, L("Refresh Now", "立即刷新"), () => scheduler.Refresh(Trigger.Manual));
+        if (tokens.IsEnabled) Add(items, L("Token Usage", "Token 用量"), OpenTokens);
         items.Add(new ToolStripSeparator());
 
         var accounts = Submenu(items, L("Accounts", "账户"));
@@ -144,14 +165,20 @@ internal sealed class TrayApp : ApplicationContext
             AccountMenu(Submenu(accounts.DropDownItems, Plain(account.Provider.Name() + (name == "" ? "" : " · " + name))).DropDownItems, account);
         }
         accounts.Enabled = accounts.HasDropDownItems;
-        var adding = Submenu(items, L("Add Account", "添加账户"));
-        foreach (var provider in ProviderInfo.All.Where(provider => provider.CanAddAccounts())) Add(adding.DropDownItems, provider.Name() + "…", () => AddAccount(provider));
+        FillAddMenu(Submenu(items, L("Add Tool or Account", "添加工具或账户")).DropDownItems);
         items.Add(new ToolStripSeparator());
 
         var connected = ClaudePlugin.IsInstalled;
         Add(items, connected ? L("Disconnect Claude Code Live Data…", "断开 Claude Code 实时数据…") : L("Connect Claude Code Live Data…", "连接 Claude Code 实时数据…"), () => TogglePlugin(connected));
         var startup = LoginItem.Enabled;
         Add(items, L("Launch at Login", "登录时启动"), () => LoginItem.Enabled = !startup, startup);
+        Add(items, L("Count Token Usage", "统计 Token 用量"), () =>
+        {
+            Settings.CountsTokens = !Settings.CountsTokens;
+            Settings.Save();
+            if (Settings.CountsTokens) tokens.Start(); else tokens.Stop();
+            UpdatePanel();
+        }, Settings.CountsTokens);
         Add(items, L("Check for Updates Automatically", "自动检查更新"), () =>
         {
             Settings.ChecksForUpdates = !Settings.ChecksForUpdates;
@@ -166,6 +193,26 @@ internal sealed class TrayApp : ApplicationContext
         Add(items, L("Quit QuotaBar", "退出 QuotaBar"), ExitThread);
         return menu;
     }
+
+    /// 检测到的工具可以再加账户；没检测到的列在下面，由用户手动添加
+    private void FillAddMenu(ToolStripItemCollection items)
+    {
+        void Entries(Provider provider)
+        {
+            var hosts = provider.KeyHosts();
+            if (hosts.Length == 0) Add(items, provider.Name() + "…", () => AddAccount(provider));
+            foreach (var (name, host) in hosts) Add(items, name + "…", () => AddKey(provider, name, host));
+        }
+        var detected = scheduler.AllAccounts.Select(account => account.Provider).ToHashSet();
+        foreach (var provider in ProviderInfo.All.Where(provider => detected.Contains(provider) && (provider.CanAddAccounts() || provider.KeyHosts().Length > 0))) Entries(provider);
+        var missing = ProviderInfo.All.Where(provider => !detected.Contains(provider)).ToList();
+        if (missing.Count == 0) return;
+        if (items.Count > 0) items.Add(new ToolStripSeparator());
+        items.Add(new ToolStripMenuItem(L("Not Detected on This PC", "本机未检测到")) { Enabled = false });
+        missing.ForEach(Entries);
+    }
+
+    private static void OpenWebsite(string url) => Process.Start(new ProcessStartInfo(url) { UseShellExecute = true })?.Dispose();
 
     /// 菜单文字里的 & 表示快捷键，账户名里的要写两遍
     private static string Plain(string text) => text.Replace("&", "&&");
@@ -205,12 +252,13 @@ internal sealed class TrayApp : ApplicationContext
             scheduler.SaveSettings();
         });
         var saved = account is { Provider: Provider.Cursor, IsCurrent: false };
-        if (account.Home == null && !saved) return;
+        if (account.Home == null && !saved && !KeyStore.Owns(account)) return;
         items.Add(new ToolStripSeparator());
         Add(items, L("Remove…", "移除…"), () =>
         {
             if (!Dialogs.Confirm(L("Remove this account?", "移除这个账户？"), L("This only deletes the sign-in saved by QuotaBar. Sign-ins elsewhere aren't affected.", "只会删除 QuotaBar 保存的这份登录，不影响其他位置的登录。"), L("Remove", "移除"))) return;
             Settings.Cursor.RemoveAll(login => saved && login.Id == account.Id);
+            Settings.Keys.RemoveAll(entry => entry.Provider == account.Provider && entry.Id == account.Id);
             scheduler.SaveSettings();
             Task.Run(() => AccountSetup.Remove(account)).ContinueWith(_ => Post(() => scheduler.Refresh(Trigger.Timer)), TaskScheduler.Default);
         });
@@ -218,8 +266,30 @@ internal sealed class TrayApp : ApplicationContext
 
     // 添加账户与 Claude 插件
 
+    /// 填写 API 密钥。先向官方接口查一次，被拒绝就不保存
+    private void AddKey(Provider provider, string name, string? host)
+    {
+        var title = L($"Add {name}", $"添加 {name}");
+        if (Dialogs.Ask(title, L("If you sign in with the official tool, QuotaBar finds it automatically. Otherwise, paste an API key from your plan. It's stored in Windows Credential Manager and sent only to the official service.", "用官方工具登录后，QuotaBar 会自动识别。也可以在这里粘贴套餐的 API 密钥：只保存在 Windows 凭据管理器，只发给官方服务。"), "", secret: true) is not { } key) return;
+        if (!KeyStore.IsValid(key)) { Dialogs.Tell(L("Invalid key", "密钥无效"), L("Check that you copied the whole key.", "请检查是否复制完整。")); return; }
+        var account = new Account(provider, KeyStore.Id(key, host), name, null, true);
+        Task.Run(() => ManualSetup.AddKey(key, account)).ContinueWith(task => Post(() =>
+        {
+            if ((task.IsCompletedSuccessfully ? task.Result : Failure.QueryFailed.Text) is { } problem) { Dialogs.Tell(L($"Couldn't add {name}", $"无法添加 {name}"), problem); return; }
+            Settings.Keys.RemoveAll(entry => entry.Provider == provider && entry.Id == account.Id);
+            Settings.Keys.Add(new(provider, account.Id, name));
+            scheduler.SaveSettings();
+            scheduler.Refresh(Trigger.Timer);
+        }), TaskScheduler.Default);
+    }
+
     private void AddAccount(Provider provider)
     {
+        if (!provider.CanAddAccounts())
+        {
+            if (Dialogs.Confirm(L($"{provider.Name()} wasn't detected", $"没有检测到 {provider.Name()}"), L($"Install the official {provider.Name()} app or command-line tool and sign in. QuotaBar finds it automatically within 5 minutes, or when you refresh.", $"请安装官方的 {provider.Name()} 应用或命令行工具并登录。QuotaBar 会在 5 分钟内自动识别，点刷新可以立即检测。"), L("Open Website", "打开官网"))) OpenWebsite(provider.Website());
+            return;
+        }
         if (!Dialogs.Confirm(L($"Add {provider.Name()} account", $"添加 {provider.Name()} 账户"), AccountSetup.Explanation(provider), L("Sign in", "登录"))) return;
         if (provider == Provider.Cursor && CursorSource.HasCliLogin)
         {

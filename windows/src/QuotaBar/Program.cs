@@ -17,7 +17,7 @@ internal static class Program
 
         using var single = new Mutex(true, @"Local\QuotaBar", out var isFirst);
         if (!isFirst) return 0;   // 已经在运行
-        using var app = new TrayApp(openPanel: arguments.Contains("--open-panel"));
+        using var app = new TrayApp(openPanel: arguments.Contains("--open-panel"), openTokens: arguments.Contains("--open-tokens"));
         Application.Run(app);
         return 0;
     }

@@ -7,7 +7,8 @@ public sealed class KimiSource : Source
 
     private static JsonObject? Login() => Files.ReadJson(Paths.InHome(".kimi-code", "credentials", "kimi-code.json"));
 
-    public override IEnumerable<Account> Discover(Settings settings)
+    public override IEnumerable<Account> Discover(Settings settings) => Detected().Concat(KeyStore.Accounts(Provider.Kimi, settings));
+    private static IEnumerable<Account> Detected()
     {
         if (Str(Login()?["access_token"]) is { } token)
         {
@@ -20,7 +21,8 @@ public sealed class KimiSource : Source
     public override FetchResult Remote(Account account)
     {
         string? token;
-        if (account.Id == "opencode") token = OpenCode.Key(["kimi-for-coding"]);
+        if (KeyStore.Owns(account)) token = KeyStore.Read(account);
+        else if (account.Id == "opencode") token = OpenCode.Key(["kimi-for-coding"]);
         else
         {
             var login = Login();

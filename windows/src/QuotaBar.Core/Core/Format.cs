@@ -19,6 +19,20 @@ public static class Format
         return minutes < 60 ? L($"{minutes}m ago", $"{minutes} 分钟前") : minutes < 1440 ? L($"{minutes / 60}h ago", $"{minutes / 60} 小时前") : L($"{minutes / 1440}d ago", $"{minutes / 1440} 天前");
     }
 
+    /// 三位以内的约数：950、12K、7.0M、1.7B
+    public static string Short(long count)
+    {
+        if (count < 1000) return count.ToString();
+        double value = count;
+        foreach (var unit in "KMB")
+        {
+            value /= 1000;
+            if (value < 9.95) return value.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture) + unit;
+            if (value < 999.5 || unit == 'B') return Round(value) + unit.ToString();
+        }
+        return "";
+    }
+
     public static string ResetText(Window window, DateTimeOffset now) =>
         window.IsExpired(now) ? L("Reset", "已重置") : window.IsNotStarted(now) ? L("Not started", "未开始") : window.ResetsAt is { } reset ? Countdown(reset, now) : "—";
 }
