@@ -1,4 +1,4 @@
-.PHONY: build test dmg install images icon clean
+.PHONY: build test dmg install images demos icon clean
 
 build:   ## Build macos/dist/QuotaKite.app for this Mac
 	scripts/build.sh
@@ -12,12 +12,14 @@ dmg:     ## Build the universal installer, macos/dist/QuotaKite.dmg
 install: build ## Build, then copy to /Applications (quit QuotaKite first)
 	ditto dist/QuotaKite.app /Applications/QuotaKite.app
 
-images:  ## Regenerate the README images from sample data
+images: icon  ## Regenerate static README images and social previews
 	scripts/images.sh
 
-icon:    ## Regenerate the app icon
-	swift scripts/icon.swift Resources/AppIcon.icns
-	sips -s format png -Z 256 Resources/AppIcon.icns --out ../docs/images/icon.png
+demos: icon  ## Also render the animated README banners and MP4s (requires FFmpeg)
+	scripts/images.sh --demos
+
+icon:    ## Regenerate the macOS, Windows and README icons together
+	swift scripts/icon.swift Resources/AppIcon.icns ../windows/src/QuotaKite/QuotaKite.ico ../docs/images/icon.png
 
 clean:   ## Remove build output
 	rm -rf .build dist
