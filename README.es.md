@@ -17,31 +17,29 @@
   <source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="docs/images/hero-es-dark.png">
   <source media="(prefers-reduced-motion: reduce)" srcset="docs/images/hero-es-light.png">
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/hero-es-dark.gif">
-  <img src="docs/images/hero-es-light.gif" width="820" alt="QuotaKite muestra las cuotas y los tiempos de reinicio, despliega dos cuentas de Claude y abre el gráfico de consumo de tokens de los últimos 14 días.">
+  <img src="docs/images/hero-es-light.gif" width="820" alt="QuotaKite compara las horas de reinicio de dos cuentas de Claude y muestra el desglose diario de tokens al pasar el cursor sobre una barra.">
 </picture>
 
 </div>
 
 ## Funciones principales
 
-- **Bajo consumo de recursos** — Ambas aplicaciones son nativas y consultan las cuentas inactivas con menos frecuencia. En nuestra prueba, la versión para Mac usó **unos 15 MB** en reposo.[^memory]
+- **Bajo consumo de recursos** — Ambas aplicaciones son nativas y consultan las cuentas inactivas con menos frecuencia. En nuestra prueba, la versión para Mac usó **unos 15 MB** en reposo.
 - **Avisos de uso** — El consumo se marca en naranja al llegar al 80 % y en rojo al 95 %. El morado indica que aún queda cuota y se reiniciará pronto.
-- **Varias cuentas** — Haz clic en una herramienta para comparar las cuotas y las horas de reinicio de tus cuentas personales y de trabajo.
-- **Consumo de tokens** — Haz clic en el gráfico de barras para ver la tendencia de los últimos 14 días y el consumo estimado de hoy y de los últimos 7 y 30 días.
-
-[^memory]: Probamos QuotaKite v0.5.0 en un Mac con Apple M5 Pro y macOS 27.2.1, con dos cuentas de prueba y 1.000 registros de sesión simulados. Con el panel cerrado y el acceso a la red desactivado, la mediana del uso de memoria durante 60 segundos fue de 14,7 MB.
+- **Cuentas y reinicios** — Despliega una herramienta para comparar las cuotas, la hora local de reinicio y el tiempo restante de cada cuenta. Pasa el cursor sobre la hora para ver los segundos.
+- **Consumo de tokens** — El gráfico de 14 días muestra los totales estimados de hoy y de los últimos 7 y 30 días. Pasa el cursor sobre una barra para ver los tokens nuevos y en caché de ese día por herramienta.
 
 <p align="center">
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/accounts-en-dark.png">
-  <img src="docs/images/accounts-en-light.png" width="400" alt="Cuentas de trabajo y personal de Claude en macOS, con cuotas de 5 horas y semanales por separado.">
+  <img src="docs/images/accounts-en-light.png" width="400" alt="Cuentas de Claude y Codex en macOS con la hora local de reinicio y el tiempo restante de cada cuota.">
 </picture>
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/windows-en-dark.png">
-  <img src="docs/images/windows-en-light.png" width="400" alt="Consumo de tokens en Windows con un gráfico de 14 días y totales por herramienta de hoy y de los últimos 7 y 30 días.">
+  <img src="docs/images/windows-en-light.png" width="400" alt="Gráfico de 14 días en Windows con los tokens totales, nuevos y en caché del día seleccionado por herramienta.">
 </picture>
 <br>
-<sub>Cuotas por cuenta · Consumo de tokens por herramienta</sub>
+<sub>Reinicios por cuenta · Consumo diario de tokens por herramienta</sub>
 </p>
 
 ## Instalación

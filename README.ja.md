@@ -17,31 +17,29 @@
   <source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="docs/images/hero-ja-dark.png">
   <source media="(prefers-reduced-motion: reduce)" srcset="docs/images/hero-ja-light.png">
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/hero-ja-dark.gif">
-  <img src="docs/images/hero-ja-light.gif" width="820" alt="各ツールの利用枠とリセット時間を確認し、Claude の 2 つのアカウントを展開してから、過去 14 日間のトークン使用量をグラフで表示します。">
+  <img src="docs/images/hero-ja-light.gif" width="820" alt="Claude の 2 つのアカウントのリセット時刻を比較し、棒グラフにカーソルを合わせて 1 日分のトークン使用量の内訳を表示します。">
 </picture>
 
 </div>
 
 ## 主な機能
 
-- **軽量設計** — どちらもネイティブアプリで、使っていないアカウントの更新頻度を抑えます。Mac 版のテストでは、待機時のメモリ使用量は **約 15 MB** でした。[^memory]
+- **軽量設計** — どちらもネイティブアプリで、使っていないアカウントの更新頻度を抑えます。Mac 版のテストでは、待機時のメモリ使用量は **約 15 MB** でした。
 - **利用枠の色分け** — 使用率が 80% に達するとオレンジ、95% で赤になります。紫は利用枠が残ったままリセットが近づいていることを示します。
-- **複数アカウントの比較** — ツール名をクリックすると、仕事用と個人用のアカウントの利用枠やリセット時刻を比較できます。
-- **トークン使用量の推移** — 棒グラフをクリックすると、過去 14 日間の推移と、今日、過去 7 日間、過去 30 日間の推定使用量を確認できます。
-
-[^memory]: Apple M5 Pro 搭載の Mac（macOS 27.2.1）で QuotaKite v0.5.0 をテストしました。テスト用アカウント 2 件と模擬セッションログ 1,000 件を使用し、パネルを開かず、ネットワーク接続を無効にした状態で 60 秒間測定したメモリ使用量の中央値は 14.7 MB でした。
+- **複数アカウントの比較** — ツールを展開すると、アカウントごとの利用枠、リセット時刻（現地時間）、残り時間を比較できます。時刻にカーソルを合わせると秒まで表示されます。
+- **トークン使用量の推移** — 過去 14 日間の推移と、今日、過去 7 日間、過去 30 日間の推定使用量を表示します。棒にカーソルを合わせると、その日の新規・キャッシュ分をツール別に確認できます。
 
 <p align="center">
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/accounts-en-dark.png">
-  <img src="docs/images/accounts-en-light.png" width="400" alt="macOS で Claude を展開し、仕事用と個人用のアカウント別に 5 時間枠と週間枠を表示。">
+  <img src="docs/images/accounts-en-light.png" width="400" alt="macOS で Claude と Codex のアカウントごとに利用枠、リセット時刻、残り時間を表示。">
 </picture>
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/windows-en-dark.png">
-  <img src="docs/images/windows-en-light.png" width="400" alt="Windows で過去 14 日間のトークン使用量と、ツール別の今日、過去 7 日間、過去 30 日間の合計を表示。">
+  <img src="docs/images/windows-en-light.png" width="400" alt="Windows の 14 日間のグラフで、選択した日のトークン総数と新規・キャッシュ分をツール別に表示。">
 </picture>
 <br>
-<sub>アカウント別の利用枠 · ツール別のトークン使用量</sub>
+<sub>アカウント別のリセット時刻 · ツール別の 1 日のトークン使用量</sub>
 </p>
 
 ## インストール

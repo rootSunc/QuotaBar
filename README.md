@@ -17,31 +17,29 @@
   <source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="docs/images/hero-en-dark.png">
   <source media="(prefers-reduced-motion: reduce)" srcset="docs/images/hero-en-light.png">
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/hero-en-dark.gif">
-  <img src="docs/images/hero-en-light.gif" width="820" alt="QuotaKite shows each tool’s quota and reset time, expands two Claude accounts and opens a 14-day token usage chart.">
+  <img src="docs/images/hero-en-light.gif" width="820" alt="QuotaKite compares reset times for two Claude accounts, then shows a daily token breakdown on hover.">
 </picture>
 
 </div>
 
 ## Features
 
-- **Low overhead** — Both native apps refresh inactive accounts less often. The Mac app used **about 15 MB** at idle in our test.[^memory]
+- **Low overhead** — Both native apps refresh inactive accounts less often. The Mac app used **about 15 MB** at idle in our test.
 - **Quota warnings** — Usage turns orange at 80% and red at 95%. Purple highlights unused quota that resets soon.
-- **Multiple accounts** — Click a tool to compare limits and reset times across work and personal accounts.
-- **Token trends** — Click the bar chart for a 14-day view and estimated totals for today, the last 7 days and the last 30 days.
-
-[^memory]: QuotaKite v0.5.0 on an Apple M5 Pro with macOS 27.2.1. With two sample accounts and 1,000 simulated session logs, the median memory footprint over 60 seconds was 14.7 MB. The panel was closed and network access was disabled.
+- **Accounts and resets** — Expand a tool to compare quotas, local reset times and countdowns across accounts. Hover over a reset time to see the exact second.
+- **Token trends** — The 14-day chart shows estimated totals for today, the last 7 days and the last 30 days. Hover over a bar to see new and cached tokens by tool for that day.
 
 <p align="center">
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/accounts-en-dark.png">
-  <img src="docs/images/accounts-en-light.png" width="400" alt="Two Claude accounts on macOS, with separate 5-hour and weekly limits for work and personal use.">
+  <img src="docs/images/accounts-en-light.png" width="400" alt="Local reset times and countdowns for two Claude accounts and one Codex account on macOS.">
 </picture>
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/windows-en-dark.png">
-  <img src="docs/images/windows-en-light.png" width="400" alt="Token usage on Windows, with a 14-day chart and totals by tool for today, 7 days and 30 days.">
+  <img src="docs/images/windows-en-light.png" width="400" alt="A selected day on the 14-day Windows chart, with total, new and cached tokens by tool.">
 </picture>
 <br>
-<sub>Quotas by account · Token usage by tool</sub>
+<sub>Reset times by account · Daily tokens by tool</sub>
 </p>
 
 ## Install

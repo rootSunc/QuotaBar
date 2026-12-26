@@ -17,31 +17,29 @@
   <source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="docs/images/hero-zh-dark.png">
   <source media="(prefers-reduced-motion: reduce)" srcset="docs/images/hero-zh-light.png">
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/hero-zh-dark.gif">
-  <img src="docs/images/hero-zh-light.gif" width="820" alt="QuotaKite 展示各工具的额度和重置时间，展开 Claude 的两个账户，再打开近 14 天的 Token 用量图。">
+  <img src="docs/images/hero-zh-light.gif" width="820" alt="展开 Claude 对比两个账户的额度和重置时间，再悬停在柱状图上查看单日 Token 明细。">
 </picture>
 
 </div>
 
 ## 功能特色
 
-- **轻量低占用** — 两端均为原生应用，会降低非活跃账户的刷新频率。Mac 版实测空闲内存占用**约 15 MB**。[^memory]
+- **轻量低占用** — 两端均为原生应用，会降低非活跃账户的刷新频率。Mac 版实测空闲内存占用**约 15 MB**。
 - **额度提醒** — 已用额度达到 80% 时显示橙色，达到 95% 时显示红色。紫色表示还有余量，但即将重置。
-- **多账户对比** — 点击工具名称，对比工作和个人账户的额度与重置时间。
-- **Token 趋势** — 点击柱状图，查看近 14 天的趋势，以及今天、近 7 天和近 30 天的用量估算。
-
-[^memory]: 在搭载 Apple M5 Pro 的 Mac 上运行 QuotaKite v0.5.0（macOS 27.2.1），使用两个模拟账户和 1,000 份模拟会话日志。未打开面板，禁用网络访问，连续 60 秒测得的内存占用中位数为 14.7 MB。
+- **多账户对比** — 展开工具，对比各账户的额度、本地重置时刻和剩余时间。鼠标悬停在时间上，可查看精确到秒的重置时刻。
+- **Token 趋势** — 查看近 14 天的趋势，以及今天、近 7 天和近 30 天的用量估算。悬停在柱子上，查看当天各工具的新增和缓存 Token 数。
 
 <p align="center">
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/accounts-zh-dark.png">
-  <img src="docs/images/accounts-zh-light.png" width="400" alt="macOS 上展开 Claude，分别查看工作和个人账户的 5 小时及每周额度。">
+  <img src="docs/images/accounts-zh-light.png" width="400" alt="macOS 上两个 Claude 账户和一个 Codex 账户的额度、重置时刻和剩余时间。">
 </picture>
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/windows-zh-dark.png">
-  <img src="docs/images/windows-zh-light.png" width="400" alt="Windows 上的近 14 天 Token 用量趋势，以及各工具今天、近 7 天和近 30 天的用量。">
+  <img src="docs/images/windows-zh-light.png" width="400" alt="Windows 上的近 14 天柱状图，选中一天后显示各工具的 Token 总量、新增量和缓存量。">
 </picture>
 <br>
-<sub>各账户的额度 · 各工具的 Token 用量</sub>
+<sub>各账户的重置时间 · 各工具的单日 Token 明细</sub>
 </p>
 
 ## 安装

@@ -202,15 +202,16 @@ for theme in ["light", "dark"] {
     // Stream the same 15-second loop to the GIF and video encoders, before compression.
     func animate(locale: String, title: String, subtitle: String, video: Bool) throws {
         let messages = [
-            "en": ["Expand a tool to compare your\nwork and personal accounts.", "Compare token usage by tool\nand see the 14-day trend."],
-            "zh": ["点开工具，分别查看工作账户\n和个人账户的额度。", "对比各工具的 Token 用量，\n查看近 14 天的变化。"],
-            "ja": ["ツールを開いて、仕事用と個人用の\nアカウントの利用枠を比較できます。", "ツールごとのトークン使用量と\n過去 14 日間の推移を確認できます。"],
-            "ko": ["도구를 펼쳐 업무용 계정과 개인용\n계정의 사용량을 비교하세요.", "도구별 토큰 사용량과 최근 14일간의\n추이를 확인하세요."],
-            "es": ["Despliega una herramienta y compara\ntu cuenta personal y la de trabajo.", "Compara el consumo de tokens por\nherramienta en los últimos 14 días."]
+            "en": ["Compare accounts and see exactly\nwhen each limit resets.", "Hover over a day to see new and\ncached tokens by tool."],
+            "zh": ["展开工具，对比各账户的额度、\n重置时刻和剩余时间。", "鼠标悬停在柱子上，查看当天\n各工具的新增和缓存 Token。"],
+            "ja": ["アカウントごとに利用枠と\nリセット時刻を比較できます。", "棒にカーソルを合わせると、その日の\n新規・キャッシュ分を確認できます。"],
+            "ko": ["계정별 한도와 초기화 시각,\n남은 시간을 비교하세요.", "막대에 마우스를 올려 그날의 신규 및\n캐시 토큰 수를 도구별로 확인하세요."],
+            "es": ["Compara tus cuentas y consulta\ncuándo se reinicia cada cuota.", "Pasa el cursor por una barra para ver\nlos tokens nuevos y en caché del día."]
         ]
         let captions = [subtitle] + messages[locale]!
         let expanded = try load("\(input)/panel-expanded-\(theme).png")
         let tokens = try load("\(input)/tokens-\(theme).png")
+        let hovered = try load("\(input)/tokens-hover-\(theme).png")
         let menu = try load("\(input)/menubar-\(theme).png")
         let (width, height, fps) = video ? (1920, 1080, 30) : (1148, 616, 15)
         let scale = CGFloat(width) / 1640, h = CGFloat(height) / scale
@@ -238,6 +239,9 @@ for theme in ["light", "dark"] {
         func drawPanel(_ time: CGFloat) {
             let progress = clicks.map { ease((time - $0) / 0.46) }
             let open = progress[0] - progress[2], chart = progress[1] - progress[2]
+            // Approach yesterday's bar from below and switch views at the chart boundary.
+            let hover = ease((time - 10.55) / 0.6) - ease((time - 13.0) / 0.55)
+            let cursorY = 400 - 160 * hover
             func rect(_ offset: CGFloat, _ height: CGFloat) -> NSRect {
                 NSRect(x: 840, y: panelTop - offset - height, width: 720, height: height)
             }
@@ -254,8 +258,16 @@ for theme in ["light", "dark"] {
                     context.restoreGState()
                 }
                 if chart > 0 {
-                    context.draw(tokens, in: rect(0, CGFloat(tokens.height)).offsetBy(dx: 720 * (1 - chart), dy: 0))
+                    let image = cursorY < 336 ? hovered : tokens
+                    context.draw(image, in: rect(0, CGFloat(image.height)).offsetBy(dx: 720 * (1 - chart), dy: 0))
                 }
+            }
+            if hover > 0 {
+                context.saveGState()
+                context.translateBy(x: 840 + 622, y: panelTop - cursorY)
+                context.setAlpha(ease(hover * 3))
+                drawArrow()
+                context.restoreGState()
             }
         }
 
@@ -276,6 +288,10 @@ for theme in ["light", "dark"] {
             }
             let size = 1 - 0.15 * exp(-pow(elapsed / 0.08, 2))
             context.scaleBy(x: size, y: size)
+            drawArrow()
+        }
+
+        func drawArrow() {
             let arrow = NSBezierPath()
             arrow.move(to: .zero)
             for (dx, dy) in [(0, 33), (8, 25), (15, 39), (21, 36), (14, 22), (26, 22)] {
@@ -341,25 +357,11 @@ for theme in ["light", "dark"] {
     }
 
     if let folder = ProcessInfo.processInfo.environment["WINDOWS_SCREENSHOTS"] {
-        let tokens = try load("\(folder)/\(language)/tokens-\(theme).png")
+        let tokens = try load("\(folder)/\(language)/tokens-hover-\(theme).png")
         // Include all five provider rows and stop before the export's footnotes.
         let chart = tokens.cropping(to: CGRect(x: 0, y: 0, width: tokens.width, height: 764))!
-        // Older Windows exports used gray initials. Use the same artwork and positions as TokenView.
-        let sample = NSBitmapImageRep(cgImage: chart)
-        let providers = ["claude", "openai", "cursor", "kimi", "workBuddy"]
-        let icons = try providers.map { try load("Sources/QuotaKite/ProviderIcons/\($0).png") }
         try canvas(840, 864, "windows") { context in
             card(chart, NSRect(x: 48, y: 50, width: 744, height: 764), context)
-            for (index, icon) in icons.enumerated() {
-                let top = 452 + 64 * index
-                var pixel = [Int](repeating: 0, count: sample.samplesPerPixel)
-                sample.getPixel(&pixel, atX: 42, y: top + 8)
-                guard pixel.starts(with: [108, 108, 112]) else { continue }
-                let frame = NSRect(x: 80, y: 814 - top - 44, width: 44, height: 44)
-                color(dark ? 0x272729 : 0xf7f7f8).setFill()
-                frame.fill()
-                context.draw(icon, in: frame)
-            }
         }
     }
 }

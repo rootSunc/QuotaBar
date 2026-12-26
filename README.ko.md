@@ -17,31 +17,29 @@
   <source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="docs/images/hero-ko-dark.png">
   <source media="(prefers-reduced-motion: reduce)" srcset="docs/images/hero-ko-light.png">
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/hero-ko-dark.gif">
-  <img src="docs/images/hero-ko-light.gif" width="820" alt="QuotaKite에서 도구별 사용 한도와 초기화 시간을 확인하고 Claude 계정 두 개를 펼친 뒤 최근 14일간의 토큰 사용량 그래프를 엽니다.">
+  <img src="docs/images/hero-ko-light.gif" width="820" alt="Claude 계정 두 개의 초기화 시각을 비교한 뒤 막대에 마우스를 올려 하루 동안의 토큰 사용 내역을 확인합니다.">
 </picture>
 
 </div>
 
 ## 주요 기능
 
-- **낮은 리소스 사용량** — 두 플랫폼 모두 네이티브 앱으로 동작하며 사용하지 않는 계정은 갱신 주기를 늘립니다. Mac에서 측정한 대기 중 메모리 사용량은 **약 15 MB**였습니다.[^memory]
+- **낮은 리소스 사용량** — 두 플랫폼 모두 네이티브 앱으로 동작하며 사용하지 않는 계정은 갱신 주기를 늘립니다. Mac에서 측정한 대기 중 메모리 사용량은 **약 15 MB**였습니다.
 - **한도 표시** — 사용률이 80%에 도달하면 주황색, 95%에 도달하면 빨간색으로 표시됩니다. 보라색은 한도가 남아 있지만 곧 초기화된다는 뜻입니다.
-- **여러 계정 비교** — 도구 이름을 클릭하면 업무용 계정과 개인 계정의 사용 한도와 초기화 시간을 비교할 수 있습니다.
-- **토큰 사용 추이** — 막대그래프를 클릭하면 최근 14일간의 추이와 오늘, 최근 7일, 최근 30일의 예상 토큰 사용량을 볼 수 있습니다.
-
-[^memory]: Apple M5 Pro가 탑재된 Mac(macOS 27.2.1)에서 QuotaKite v0.5.0을 테스트했습니다. 테스트 계정 2개와 모의 세션 로그 1,000개를 사용했습니다. 패널을 열지 않고 네트워크 연결을 차단한 상태에서 60초간 측정한 메모리 사용량의 중앙값은 14.7 MB였습니다.
+- **여러 계정 비교** — 도구를 펼치면 계정별 한도와 현지 시간 기준 초기화 시각, 남은 시간을 비교할 수 있습니다. 시각에 마우스를 올리면 초 단위까지 표시됩니다.
+- **토큰 사용 추이** — 최근 14일간의 추이와 오늘, 최근 7일, 최근 30일의 예상 사용량을 보여 줍니다. 막대에 마우스를 올리면 그날의 신규 토큰과 캐시 토큰 수를 도구별로 볼 수 있습니다.
 
 <p align="center">
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/accounts-en-dark.png">
-  <img src="docs/images/accounts-en-light.png" width="400" alt="macOS에서 Claude 업무용 계정과 개인 계정의 5시간 한도와 주간 한도를 비교하는 모습.">
+  <img src="docs/images/accounts-en-light.png" width="400" alt="macOS에서 Claude와 Codex의 계정별 사용 한도와 초기화 시각, 남은 시간을 비교하는 화면.">
 </picture>
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/windows-en-dark.png">
-  <img src="docs/images/windows-en-light.png" width="400" alt="Windows에서 최근 14일간의 토큰 사용량 그래프와 도구별 오늘, 최근 7일, 최근 30일 합계를 보여 주는 화면.">
+  <img src="docs/images/windows-en-light.png" width="400" alt="Windows에서 14일 그래프의 막대를 선택하면 해당 날짜의 전체 토큰, 신규 토큰, 캐시 토큰 수가 도구별로 표시됩니다.">
 </picture>
 <br>
-<sub>계정별 사용 한도 · 도구별 토큰 사용량</sub>
+<sub>계정별 초기화 시각 · 도구별 일일 토큰 사용량</sub>
 </p>
 
 ## 설치
