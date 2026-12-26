@@ -2,14 +2,14 @@
 
 # <img src="docs/images/icon.png" width="60" align="absmiddle" alt=""> QuotaKite
 
-**查看 AI 编程工具的额度、重置时间和 Token 用量**
+**轻量级 AI 额度监控工具，支持 Claude Code、Codex、Cursor 等**
 
 [![版本](https://img.shields.io/github/v/release/rootSunc/QuotaKite?style=flat-square&color=ff9429&label=)](https://github.com/rootSunc/QuotaKite/releases/latest)
 [![macOS](https://img.shields.io/github/actions/workflow/status/rootSunc/QuotaKite/macos.yml?branch=main&style=flat-square&label=macOS)](https://github.com/rootSunc/QuotaKite/actions/workflows/macos.yml)
 [![Windows](https://img.shields.io/github/actions/workflow/status/rootSunc/QuotaKite/windows.yml?branch=main&style=flat-square&label=Windows)](https://github.com/rootSunc/QuotaKite/actions/workflows/windows.yml)
 [![MIT 许可证](https://img.shields.io/badge/MIT-40d16b?style=flat-square)](LICENSE)
 
-**[下载 Mac 版](https://github.com/rootSunc/QuotaKite/releases/latest/download/QuotaKite.dmg)** · **[下载 Windows 版](https://github.com/rootSunc/QuotaKite/releases/latest/download/QuotaKite-Setup.exe)**
+**[下载 Mac 版 (.dmg)](https://github.com/rootSunc/QuotaKite/releases/latest/download/QuotaKite.dmg)** · **[下载 Windows 版 (.exe)](https://github.com/rootSunc/QuotaKite/releases/latest/download/QuotaKite-Setup.exe)**
 
 [English](README.md) | **简体中文** | [日本語](README.ja.md) | [한국어](README.ko.md) | [Español](README.es.md)
 
@@ -22,10 +22,34 @@
 
 </div>
 
+## 功能特色
+
+- **轻量低占用** — 两端均为原生应用，会降低非活跃账户的刷新频率。Mac 版实测空闲内存占用**约 15 MB**。[^memory]
+- **额度提醒** — 已用额度达到 80% 时显示橙色，达到 95% 时显示红色。紫色表示还有余量，但即将重置。
+- **多账户对比** — 点击工具名称，对比工作和个人账户的额度与重置时间。
+- **Token 趋势** — 点击柱状图，查看近 14 天的趋势，以及今天、近 7 天和近 30 天的用量估算。
+
+[^memory]: 在搭载 Apple M5 Pro 的 Mac 上运行 QuotaKite v0.5.0（macOS 27.2.1），使用两个模拟账户和 1,000 份模拟会话日志。未打开面板，禁用网络访问，连续 60 秒测得的内存占用中位数为 14.7 MB。
+
+<p align="center">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/accounts-zh-dark.png">
+  <img src="docs/images/accounts-zh-light.png" width="400" alt="macOS 上展开 Claude，分别查看工作和个人账户的 5 小时及每周额度。">
+</picture>
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/windows-zh-dark.png">
+  <img src="docs/images/windows-zh-light.png" width="400" alt="Windows 上的近 14 天 Token 用量趋势，以及各工具今天、近 7 天和近 30 天的用量。">
+</picture>
+<br>
+<sub>各账户的额度 · 各工具的 Token 用量</sub>
+</p>
+
 ## 安装
 
-- **macOS 14 及以上**（Apple 芯片或 Intel）— 打开 DMG，将 QuotaKite 拖入「应用程序」。
-- **Windows 10 或 11**（64 位）— 运行 `QuotaKite-Setup.exe`，无需管理员权限或另装 .NET。
+- **macOS 14 及以上**（Apple 芯片或 Intel）— 打开 [QuotaKite.dmg](https://github.com/rootSunc/QuotaKite/releases/latest/download/QuotaKite.dmg)，将 QuotaKite 拖入「应用程序」。
+- **Windows 10 或 11**（64 位）— 运行 [QuotaKite-Setup.exe](https://github.com/rootSunc/QuotaKite/releases/latest/download/QuotaKite-Setup.exe)，无需管理员权限或另装 .NET。
+
+从菜单栏或系统托盘打开 QuotaKite。找不到工具时，点击 **••• → 添加工具或账户**。
 
 <details>
 <summary>首次打开时遇到系统拦截</summary>
@@ -42,29 +66,6 @@
 - **Windows** (.NET 10 SDK 或更高版本) `dotnet build windows/src/QuotaKite`
 
 </details>
-
-## 使用说明
-
-从菜单栏或系统托盘打开 QuotaKite。
-
-- 点击**工具名称**，对比各账户的已用额度和重置时间。
-- 点击**柱状图**，查看近 14 天的 Token 用量趋势，以及今天、近 7 天和近 30 天的用量估算。
-- 找不到工具时，点击 **••• → 添加工具或账户**。
-
-已用额度达到 80% 时显示**橙色**，达到 95% 时显示**红色**。**紫色**表示还有余量，但即将重置。
-
-<p align="center">
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/images/accounts-zh-dark.png">
-  <img src="docs/images/accounts-zh-light.png" width="400" alt="macOS 上展开 Claude，分别查看工作和个人账户的 5 小时及每周额度。">
-</picture>
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/images/windows-zh-dark.png">
-  <img src="docs/images/windows-zh-light.png" width="400" alt="Windows 上的近 14 天 Token 用量趋势，以及各工具今天、近 7 天和近 30 天的用量。">
-</picture>
-<br>
-<sub>各账户的额度 · 各工具的 Token 用量</sub>
-</p>
 
 ## 支持的工具
 

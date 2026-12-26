@@ -2,14 +2,14 @@
 
 # <img src="docs/images/icon.png" width="60" align="absmiddle" alt=""> QuotaKite
 
-**AI 코딩 도구의 사용 한도, 초기화 시간, 토큰 사용량을 확인하세요.**
+**Claude Code, Codex, Cursor 등의 사용 한도를 한눈에 보여 주는 가벼운 앱**
 
 [![릴리스](https://img.shields.io/github/v/release/rootSunc/QuotaKite?style=flat-square&color=ff9429&label=)](https://github.com/rootSunc/QuotaKite/releases/latest)
 [![macOS](https://img.shields.io/github/actions/workflow/status/rootSunc/QuotaKite/macos.yml?branch=main&style=flat-square&label=macOS)](https://github.com/rootSunc/QuotaKite/actions/workflows/macos.yml)
 [![Windows](https://img.shields.io/github/actions/workflow/status/rootSunc/QuotaKite/windows.yml?branch=main&style=flat-square&label=Windows)](https://github.com/rootSunc/QuotaKite/actions/workflows/windows.yml)
 [![MIT 라이선스](https://img.shields.io/badge/MIT-40d16b?style=flat-square)](LICENSE)
 
-**[Mac용 다운로드](https://github.com/rootSunc/QuotaKite/releases/latest/download/QuotaKite.dmg)** · **[Windows용 다운로드](https://github.com/rootSunc/QuotaKite/releases/latest/download/QuotaKite-Setup.exe)**
+**[Mac용 다운로드 (.dmg)](https://github.com/rootSunc/QuotaKite/releases/latest/download/QuotaKite.dmg)** · **[Windows용 다운로드 (.exe)](https://github.com/rootSunc/QuotaKite/releases/latest/download/QuotaKite-Setup.exe)**
 
 [English](README.md) | [简体中文](README.zh-CN.md) | [日本語](README.ja.md) | **한국어** | [Español](README.es.md)
 
@@ -22,10 +22,34 @@
 
 </div>
 
+## 주요 기능
+
+- **낮은 리소스 사용량** — 두 플랫폼 모두 네이티브 앱으로 동작하며 사용하지 않는 계정은 갱신 주기를 늘립니다. Mac에서 측정한 대기 중 메모리 사용량은 **약 15 MB**였습니다.[^memory]
+- **한도 표시** — 사용률이 80%에 도달하면 주황색, 95%에 도달하면 빨간색으로 표시됩니다. 보라색은 한도가 남아 있지만 곧 초기화된다는 뜻입니다.
+- **여러 계정 비교** — 도구 이름을 클릭하면 업무용 계정과 개인 계정의 사용 한도와 초기화 시간을 비교할 수 있습니다.
+- **토큰 사용 추이** — 막대그래프를 클릭하면 최근 14일간의 추이와 오늘, 최근 7일, 최근 30일의 예상 토큰 사용량을 볼 수 있습니다.
+
+[^memory]: Apple M5 Pro가 탑재된 Mac(macOS 27.2.1)에서 QuotaKite v0.5.0을 테스트했습니다. 테스트 계정 2개와 모의 세션 로그 1,000개를 사용했습니다. 패널을 열지 않고 네트워크 연결을 차단한 상태에서 60초간 측정한 메모리 사용량의 중앙값은 14.7 MB였습니다.
+
+<p align="center">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/accounts-en-dark.png">
+  <img src="docs/images/accounts-en-light.png" width="400" alt="macOS에서 Claude 업무용 계정과 개인 계정의 5시간 한도와 주간 한도를 비교하는 모습.">
+</picture>
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/windows-en-dark.png">
+  <img src="docs/images/windows-en-light.png" width="400" alt="Windows에서 최근 14일간의 토큰 사용량 그래프와 도구별 오늘, 최근 7일, 최근 30일 합계를 보여 주는 화면.">
+</picture>
+<br>
+<sub>계정별 사용 한도 · 도구별 토큰 사용량</sub>
+</p>
+
 ## 설치
 
-- **macOS 14 이상**(Apple Silicon 또는 Intel)에서 DMG를 열고 QuotaKite를 응용 프로그램 폴더로 드래그하세요.
-- **Windows 10 또는 11**(64비트)에서 `QuotaKite-Setup.exe`를 실행하세요. 관리자 권한이나 별도의 .NET 설치는 필요 없습니다.
+- **macOS 14 이상**(Apple Silicon 또는 Intel)에서 [QuotaKite.dmg](https://github.com/rootSunc/QuotaKite/releases/latest/download/QuotaKite.dmg) 파일을 열고 QuotaKite를 응용 프로그램 폴더로 드래그하세요.
+- **Windows 10 또는 11**(64비트)에서 [QuotaKite-Setup.exe](https://github.com/rootSunc/QuotaKite/releases/latest/download/QuotaKite-Setup.exe) 파일을 실행하세요. 관리자 권한이나 별도의 .NET 설치는 필요 없습니다.
+
+메뉴 막대나 시스템 트레이에서 QuotaKite를 여세요. 도구가 보이지 않으면 **••• → Add Tool or Account**에서 추가하세요.
 
 <details>
 <summary>처음 실행할 때 경고가 표시되는 경우</summary>
@@ -42,29 +66,6 @@
 - **Windows** (.NET 10 SDK 이상) `dotnet build windows/src/QuotaKite`
 
 </details>
-
-## 사용법
-
-메뉴 막대나 시스템 트레이에서 QuotaKite 아이콘을 클릭하세요.
-
-- **도구 이름**을 클릭하면 계정별 사용률과 초기화 시간을 비교할 수 있습니다.
-- **막대그래프**를 클릭하면 최근 14일간의 추이와 오늘, 최근 7일, 최근 30일의 예상 토큰 사용량을 볼 수 있습니다.
-- 도구가 보이지 않으면 **••• → Add Tool or Account**에서 추가하세요.
-
-사용률이 80%에 도달하면 주황색, 95%에 도달하면 빨간색으로 표시됩니다. 보라색은 한도가 남아 있지만 곧 초기화된다는 뜻입니다.
-
-<p align="center">
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/images/accounts-en-dark.png">
-  <img src="docs/images/accounts-en-light.png" width="400" alt="macOS에서 Claude 업무용 계정과 개인 계정의 5시간 한도와 주간 한도를 비교하는 모습.">
-</picture>
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/images/windows-en-dark.png">
-  <img src="docs/images/windows-en-light.png" width="400" alt="Windows에서 최근 14일간의 토큰 사용량 그래프와 도구별 오늘, 최근 7일, 최근 30일 합계를 보여 주는 화면.">
-</picture>
-<br>
-<sub>계정별 사용 한도 · 도구별 토큰 사용량</sub>
-</p>
 
 ## 지원 도구
 

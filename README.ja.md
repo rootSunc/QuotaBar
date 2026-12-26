@@ -2,14 +2,14 @@
 
 # <img src="docs/images/icon.png" width="60" align="absmiddle" alt=""> QuotaKite
 
-**AI コーディングツールの利用枠、リセット時間、トークン使用量を確認。**
+**Claude Code、Codex、Cursor などの利用枠をまとめて確認できる軽量アプリ**
 
 [![リリース](https://img.shields.io/github/v/release/rootSunc/QuotaKite?style=flat-square&color=ff9429&label=)](https://github.com/rootSunc/QuotaKite/releases/latest)
 [![macOS](https://img.shields.io/github/actions/workflow/status/rootSunc/QuotaKite/macos.yml?branch=main&style=flat-square&label=macOS)](https://github.com/rootSunc/QuotaKite/actions/workflows/macos.yml)
 [![Windows](https://img.shields.io/github/actions/workflow/status/rootSunc/QuotaKite/windows.yml?branch=main&style=flat-square&label=Windows)](https://github.com/rootSunc/QuotaKite/actions/workflows/windows.yml)
 [![MIT ライセンス](https://img.shields.io/badge/MIT-40d16b?style=flat-square)](LICENSE)
 
-**[Mac 版を入手](https://github.com/rootSunc/QuotaKite/releases/latest/download/QuotaKite.dmg)** · **[Windows 版を入手](https://github.com/rootSunc/QuotaKite/releases/latest/download/QuotaKite-Setup.exe)**
+**[Mac 版をダウンロード (.dmg)](https://github.com/rootSunc/QuotaKite/releases/latest/download/QuotaKite.dmg)** · **[Windows 版をダウンロード (.exe)](https://github.com/rootSunc/QuotaKite/releases/latest/download/QuotaKite-Setup.exe)**
 
 [English](README.md) | [简体中文](README.zh-CN.md) | **日本語** | [한국어](README.ko.md) | [Español](README.es.md)
 
@@ -22,10 +22,34 @@
 
 </div>
 
+## 主な機能
+
+- **軽量設計** — どちらもネイティブアプリで、使っていないアカウントの更新頻度を抑えます。Mac 版のテストでは、待機時のメモリ使用量は **約 15 MB** でした。[^memory]
+- **利用枠の色分け** — 使用率が 80% に達するとオレンジ、95% で赤になります。紫は利用枠が残ったままリセットが近づいていることを示します。
+- **複数アカウントの比較** — ツール名をクリックすると、仕事用と個人用のアカウントの利用枠やリセット時刻を比較できます。
+- **トークン使用量の推移** — 棒グラフをクリックすると、過去 14 日間の推移と、今日、過去 7 日間、過去 30 日間の推定使用量を確認できます。
+
+[^memory]: Apple M5 Pro 搭載の Mac（macOS 27.2.1）で QuotaKite v0.5.0 をテストしました。テスト用アカウント 2 件と模擬セッションログ 1,000 件を使用し、パネルを開かず、ネットワーク接続を無効にした状態で 60 秒間測定したメモリ使用量の中央値は 14.7 MB でした。
+
+<p align="center">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/accounts-en-dark.png">
+  <img src="docs/images/accounts-en-light.png" width="400" alt="macOS で Claude を展開し、仕事用と個人用のアカウント別に 5 時間枠と週間枠を表示。">
+</picture>
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/windows-en-dark.png">
+  <img src="docs/images/windows-en-light.png" width="400" alt="Windows で過去 14 日間のトークン使用量と、ツール別の今日、過去 7 日間、過去 30 日間の合計を表示。">
+</picture>
+<br>
+<sub>アカウント別の利用枠 · ツール別のトークン使用量</sub>
+</p>
+
 ## インストール
 
-- **macOS 14 以降**（Apple シリコンまたは Intel）では、DMG を開いて QuotaKite を「アプリケーション」にドラッグします。
-- **Windows 10 / 11**（64 ビット）では、`QuotaKite-Setup.exe` を実行します。管理者権限や .NET の別途インストールは不要です。
+- **macOS 14 以降**（Apple シリコンまたは Intel）では、[QuotaKite.dmg](https://github.com/rootSunc/QuotaKite/releases/latest/download/QuotaKite.dmg) を開いて QuotaKite を「アプリケーション」にドラッグします。
+- **Windows 10 / 11**（64 ビット）では、[QuotaKite-Setup.exe](https://github.com/rootSunc/QuotaKite/releases/latest/download/QuotaKite-Setup.exe) を実行します。管理者権限や .NET の別途インストールは不要です。
+
+メニューバーまたはシステムトレイから QuotaKite を開きます。ツールが見つからない場合は **••• → Add Tool or Account** で追加します。
 
 <details>
 <summary>初回起動時に警告が表示された場合</summary>
@@ -42,29 +66,6 @@
 - **Windows** (.NET 10 SDK 以降) `dotnet build windows/src/QuotaKite`
 
 </details>
-
-## 使い方
-
-メニューバーまたはシステムトレイの QuotaKite アイコンをクリックします。
-
-- **ツール名**をクリックすると、アカウントごとの使用率とリセット時間を比較できます。
-- **棒グラフ**をクリックすると、過去 14 日間の推移と、今日、過去 7 日間、過去 30 日間の推定トークン使用量を確認できます。
-- ツールが見つからない場合は **••• → Add Tool or Account** で追加します。
-
-使用率が 80% に達するとオレンジ、95% で赤になります。紫は利用枠が残ったままリセットが近づいていることを示します。
-
-<p align="center">
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/images/accounts-en-dark.png">
-  <img src="docs/images/accounts-en-light.png" width="400" alt="macOS で Claude を展開し、仕事用と個人用のアカウント別に 5 時間枠と週間枠を表示。">
-</picture>
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/images/windows-en-dark.png">
-  <img src="docs/images/windows-en-light.png" width="400" alt="Windows で過去 14 日間のトークン使用量と、ツール別の今日、過去 7 日間、過去 30 日間の合計を表示。">
-</picture>
-<br>
-<sub>アカウント別の利用枠 · ツール別のトークン使用量</sub>
-</p>
 
 ## 対応ツール
 

@@ -2,14 +2,14 @@
 
 # <img src="docs/images/icon.png" width="60" align="absmiddle" alt=""> QuotaKite
 
-**Track AI coding quotas, reset times and token usage.**
+**A lightweight AI quota monitor for Claude Code, Codex, Cursor and more.**
 
 [![Release](https://img.shields.io/github/v/release/rootSunc/QuotaKite?style=flat-square&color=ff9429&label=)](https://github.com/rootSunc/QuotaKite/releases/latest)
 [![macOS](https://img.shields.io/github/actions/workflow/status/rootSunc/QuotaKite/macos.yml?branch=main&style=flat-square&label=macOS)](https://github.com/rootSunc/QuotaKite/actions/workflows/macos.yml)
 [![Windows](https://img.shields.io/github/actions/workflow/status/rootSunc/QuotaKite/windows.yml?branch=main&style=flat-square&label=Windows)](https://github.com/rootSunc/QuotaKite/actions/workflows/windows.yml)
 [![MIT license](https://img.shields.io/badge/MIT-40d16b?style=flat-square)](LICENSE)
 
-**[Download for Mac](https://github.com/rootSunc/QuotaKite/releases/latest/download/QuotaKite.dmg)** · **[Download for Windows](https://github.com/rootSunc/QuotaKite/releases/latest/download/QuotaKite-Setup.exe)**
+**[Download for Mac (.dmg)](https://github.com/rootSunc/QuotaKite/releases/latest/download/QuotaKite.dmg)** · **[Download for Windows (.exe)](https://github.com/rootSunc/QuotaKite/releases/latest/download/QuotaKite-Setup.exe)**
 
 **English** | [简体中文](README.zh-CN.md) | [日本語](README.ja.md) | [한국어](README.ko.md) | [Español](README.es.md)
 
@@ -22,10 +22,34 @@
 
 </div>
 
+## Features
+
+- **Low overhead** — Both native apps refresh inactive accounts less often. The Mac app used **about 15 MB** at idle in our test.[^memory]
+- **Quota warnings** — Usage turns orange at 80% and red at 95%. Purple highlights unused quota that resets soon.
+- **Multiple accounts** — Click a tool to compare limits and reset times across work and personal accounts.
+- **Token trends** — Click the bar chart for a 14-day view and estimated totals for today, the last 7 days and the last 30 days.
+
+[^memory]: QuotaKite v0.5.0 on an Apple M5 Pro with macOS 27.2.1. With two sample accounts and 1,000 simulated session logs, the median memory footprint over 60 seconds was 14.7 MB. The panel was closed and network access was disabled.
+
+<p align="center">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/accounts-en-dark.png">
+  <img src="docs/images/accounts-en-light.png" width="400" alt="Two Claude accounts on macOS, with separate 5-hour and weekly limits for work and personal use.">
+</picture>
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/windows-en-dark.png">
+  <img src="docs/images/windows-en-light.png" width="400" alt="Token usage on Windows, with a 14-day chart and totals by tool for today, 7 days and 30 days.">
+</picture>
+<br>
+<sub>Quotas by account · Token usage by tool</sub>
+</p>
+
 ## Install
 
-- **macOS 14+** (Apple silicon or Intel) — Open the DMG and drag QuotaKite to Applications.
-- **Windows 10 or 11** (64-bit) — Run `QuotaKite-Setup.exe`. No admin rights or separate .NET installation required.
+- **macOS 14+** (Apple silicon or Intel) — Open [QuotaKite.dmg](https://github.com/rootSunc/QuotaKite/releases/latest/download/QuotaKite.dmg) and drag QuotaKite to Applications.
+- **Windows 10 or 11** (64-bit) — Run [QuotaKite-Setup.exe](https://github.com/rootSunc/QuotaKite/releases/latest/download/QuotaKite-Setup.exe). No admin rights or separate .NET installation required.
+
+Open QuotaKite from the menu bar or system tray. If a tool is missing, choose **••• → Add Tool or Account**.
 
 <details>
 <summary>First launch warnings</summary>
@@ -42,29 +66,6 @@
 - **Windows** (.NET 10 SDK or later) `dotnet build windows/src/QuotaKite`
 
 </details>
-
-## Usage
-
-Open QuotaKite from the menu bar or system tray.
-
-- Click a **tool** to compare usage and reset times across accounts.
-- Click the **bar chart** to see a 14-day trend and compare token estimates for today, the last 7 days and the last 30 days.
-- Use **••• → Add Tool or Account** if a tool is missing.
-
-Usage turns **orange** at 80% and **red** at 95%. **Purple** means unused quota will reset soon.
-
-<p align="center">
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/images/accounts-en-dark.png">
-  <img src="docs/images/accounts-en-light.png" width="400" alt="Two Claude accounts on macOS, with separate 5-hour and weekly limits for work and personal use.">
-</picture>
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/images/windows-en-dark.png">
-  <img src="docs/images/windows-en-light.png" width="400" alt="Token usage on Windows, with a 14-day chart and totals by tool for today, 7 days and 30 days.">
-</picture>
-<br>
-<sub>Quotas by account · Token usage by tool</sub>
-</p>
 
 ## Supported tools
 
