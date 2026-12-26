@@ -22,11 +22,13 @@ public sealed class Settings
     public List<SavedKey> Keys { get; set; } = [];
     public bool CountsTokens { get; set; } = true;
     public bool ChecksForUpdates { get; set; } = true;
+    public DateTimeOffset? LastUpdateCheck { get; set; }
+    public UpdateChecker.Release? LatestRelease { get; set; }
 
     private static string File => Path.Combine(Paths.Support, "settings.json");
     public static Settings Load() => Files.Load<Settings>(File) ?? new();
     public void Save() => Files.Save(File, this);
-    /// 供后台线程使用的副本
+    /// Snapshot for background work.
     public Settings Copy() => JsonSerializer.Deserialize<Settings>(JsonSerializer.Serialize(this))!;
 
     /// Account directories created by QuotaKite.

@@ -7,6 +7,7 @@
 - Added WorkBuddy token counts and CodeBuddy CLI quotas. Grok and Cursor now appear together when tracking their shared usage.
 - Added manual setup for undetected tools and support for API keys from Kimi Code, GLM and OpenCode Go.
 - Added provider icons on both platforms. The macOS menu bar shows up to four bars and the percentage closest to its limit.
+- Added weekly update checks. You can install updates from the app menu after QuotaKite verifies the download against the GitHub release checksum.
 
 ## 0.4.0 (2026-12-25)
 

@@ -3,19 +3,20 @@ using System.Drawing.Text;
 
 namespace QuotaKite;
 
-/// 两个面板共用的绘制方法。坐标都是 96 DPI 下的值，绘制时整体放大
+/// Panel drawing primitives use 96 DPI coordinates and scale at render time.
 internal abstract class Canvas
 {
     public const int Width = 372;
     public const float Margin = 16, Header = 48;
     protected const float Left = Margin, Right = Width - Margin;
-    /// 右上角的菜单按钮，两个面板都有
+    /// Both panels share the menu button in the top right.
     public static readonly RectangleF MenuButton = new(Width - Margin - 24, 11, 28, 26);
 
     protected readonly Graphics Graphics;
     protected readonly Theme Theme;
     protected readonly float Scale;
     private static readonly Dictionary<Provider, Image?> Icons = [];
+    internal static readonly Image? BrandIcon = ExecutableIcon(Application.ExecutablePath);
 
     protected Canvas(Graphics graphics, Theme theme, float scale)
     {
@@ -112,7 +113,11 @@ internal abstract class Canvas
             _ => [],
         };
         var file = programs.Select(program => Path.Combine(Paths.Local, program)).FirstOrDefault(File.Exists);
-        if (file == null) return null;
+        return file == null ? null : ExecutableIcon(file);
+    }
+
+    private static Image? ExecutableIcon(string file)
+    {
         try { using var icon = System.Drawing.Icon.ExtractIcon(file, 0, 64); return icon?.ToBitmap(); }
         catch (Exception e) when (e is IOException or ArgumentException) { return null; }
     }

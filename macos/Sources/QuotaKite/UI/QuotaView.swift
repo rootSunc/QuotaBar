@@ -49,7 +49,10 @@ final class QuotaView: PanelView, NSViewToolTipOwner {
 
     override func drawContent() {
         let left = Self.margin, right = Self.width - Self.margin, sections = sections
-        let titleWidth = text("QuotaKite", left, 14, 14, .semibold)
+        let logo = NSRect(x: left - 2, y: 13, width: 20, height: 20)
+        NSImage.quotaKiteLogo?.draw(in: logo, from: .zero, operation: .sourceOver, fraction: 1, respectFlipped: true, hints: nil)
+        let titleX = NSImage.quotaKiteLogo == nil ? left : logo.maxX + 2
+        let titleWidth = text("QuotaKite", titleX, 15, 13, .semibold)
         drawMenuButton()
         if showsTokens {
             let accent = NSColor.controlAccentColor
@@ -58,7 +61,7 @@ final class QuotaView: PanelView, NSViewToolTipOwner {
             symbol("chart.bar.fill", in: tokensButton, 12, accent)
         }
         symbol("arrow.clockwise", in: refreshButton, 12, isRefreshing ? .tertiaryLabelColor : .secondaryLabelColor)
-        overview(from: left + titleWidth + 8, to: (showsTokens ? tokensButton : refreshButton).minX - 4)
+        overview(from: titleX + titleWidth + 6, to: (showsTokens ? tokensButton : refreshButton).minX - 4)
         if sections.isEmpty { text(isLoaded ? L("No signed-in AI tools found on this Mac", "没有在本机检测到已登录的 AI 工具") : L("Loading…", "正在读取…"), left, Self.header + 8, 12, .regular, .secondaryLabelColor) }
 
         if let addButton { text(L("Add a tool…", "手动添加…"), addButton.minX, addButton.minY + 4, 12, .medium, .controlAccentColor) }
@@ -95,10 +98,14 @@ final class QuotaView: PanelView, NSViewToolTipOwner {
         let largest = min(idle, ending, high) > 0 ? max(idle, ending, high) : 0
         let counts: [(String, Int, Summary.Kind)] = [
             ("0%", idle, .idle),
-            (L(largest >= 100 ? "Soon" : "Resets soon", "快重置"), ending, .ending),
-            (L("Low", "快用完"), high, .high)
+            (L(largest >= 10 ? "Soon" : "Resets soon", largest >= 100 ? "重置" : "快重置"), ending, .ending),
+            (L("Low", largest >= 100 ? "将尽" : "快用完"), high, .high)
         ]
-        let (size, inset, gap): (CGFloat, CGFloat, CGFloat) = largest >= 10 ? (9.5, 8, 4) : largest > 0 && Language.current == .en ? (10.5, 8, 7) : (11, 9, 10)
+        let (size, inset, gap): (CGFloat, CGFloat, CGFloat)
+        if largest == 0 { (size, inset, gap) = (11, 9, 10) }
+        else if largest >= 10 { (size, inset, gap) = (9.5, 8, 4) }
+        else if Language.current == .en { (size, inset, gap) = (10, 8, 4) }
+        else { (size, inset, gap) = (10.5, 8, 8) }
         var edge = right
         for (name, count, kind) in counts where count > 0 {
             guard edge - inset > left else { break }

@@ -2,7 +2,7 @@ using System.Drawing.Drawing2D;
 
 namespace QuotaKite;
 
-/// 托盘图标：每个产品一根竖条，有新版时右上角加蓝点
+/// Show the app icon until there are quotas to display.
 internal static class TrayIcon
 {
     public static Bitmap Draw(TrayStatus status, Theme theme, int size)
@@ -12,8 +12,28 @@ internal static class TrayIcon
         graphics.SmoothingMode = SmoothingMode.AntiAlias;
         graphics.PixelOffsetMode = PixelOffsetMode.HighQuality;
         var bars = status.Visible;
+        if (bars.Count == 0 && Canvas.BrandIcon is { } logo)
+        {
+            graphics.InterpolationMode = InterpolationMode.HighQualityBicubic;
+            graphics.DrawImage(logo, 0, 0, size, size);
+        }
+        else DrawBars(graphics, theme, bars, size);
+        if (status.Update != null)
+        {
+            var dot = size * 0.44f;
+            graphics.CompositingMode = CompositingMode.SourceCopy;
+            using (var clear = new SolidBrush(Color.Transparent)) graphics.FillEllipse(clear, size - dot - size / 14f, -size / 14f, dot + size / 7f, dot + size / 7f);
+            graphics.CompositingMode = CompositingMode.SourceOver;
+            using var blue = new SolidBrush(Color.FromArgb(40, 150, 255));
+            graphics.FillEllipse(blue, size - dot, 0, dot, dot);
+        }
+        return bitmap;
+    }
+
+    private static void DrawBars(Graphics graphics, Theme theme, IReadOnlyList<(Provider Provider, int Used)> bars, int size)
+    {
+        // Align small bars to whole pixels.
         var count = Math.Max(1, bars.Count);
-        // 对齐到整像素，小尺寸下边缘才清楚
         int gap = Math.Max(1, size / 12), width = Math.Clamp((size - gap * (count - 1)) / count, 2, Math.Max(3, size / 5)), left = (size - width * count - gap * (count - 1)) / 2;
         for (var i = 0; i < count; i++)
         {
@@ -28,16 +48,6 @@ internal static class TrayIcon
             using (var fill = new SolidBrush(color)) graphics.FillRectangle(fill, track.X, size - height, width, height);
             graphics.ResetClip();
         }
-        if (status.Update != null)
-        {
-            var dot = size * 0.44f;
-            graphics.CompositingMode = CompositingMode.SourceCopy;
-            using (var clear = new SolidBrush(Color.Transparent)) graphics.FillEllipse(clear, size - dot - size / 14f, -size / 14f, dot + size / 7f, dot + size / 7f);
-            graphics.CompositingMode = CompositingMode.SourceOver;
-            using var blue = new SolidBrush(Color.FromArgb(40, 150, 255));
-            graphics.FillEllipse(blue, size - dot, 0, dot, dot);
-        }
-        return bitmap;
     }
 
     public static Icon Create(TrayStatus status)

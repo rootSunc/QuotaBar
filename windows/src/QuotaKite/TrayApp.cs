@@ -9,11 +9,12 @@ internal sealed class TrayApp : ApplicationContext
     private readonly Scheduler scheduler;
     private readonly TokenCounter tokens;
     private readonly NotifyIcon icon = new();
-    private readonly System.Windows.Forms.Timer updateTimer = new() { Interval = 6 * 3600 * 1000 };
+    private readonly System.Windows.Forms.Timer updateTimer = new();
     private PanelForm? panel;
     private DateTime panelClosed;
     private TrayStatus? shown;
-    private string? update;
+    private UpdateChecker.Release? update;
+    private bool isUpdating;
     private Settings Settings => scheduler.Settings;
 
     public TrayApp(bool openPanel, bool openTokens)
@@ -33,10 +34,10 @@ internal sealed class TrayApp : ApplicationContext
         tokens.Changed += UpdatePanel;
         if (Settings.CountsTokens) tokens.Start();
 
-        // 首次运行安装版时默认开启登录时启动，之后以用户的选择为准
+        // Enable launch at login only on the first run after installation.
         if (!Settings.LoginItemSet && LoginItem.IsInstalled) { LoginItem.Enabled = true; Settings.LoginItemSet = true; Settings.Save(); }
+        UpdateInstaller.CleanUp();
         updateTimer.Tick += (_, _) => CheckForUpdate();
-        updateTimer.Start();
         CheckForUpdate();
         if (openPanel || openTokens) Task.Delay(1500).ContinueWith(_ => Post(openTokens ? OpenTokens : OpenPanel), TaskScheduler.Default);
     }
@@ -67,11 +68,11 @@ internal sealed class TrayApp : ApplicationContext
         base.Dispose(disposing);
     }
 
-    // 托盘
+    // Tray icon
 
     private void UpdateIcon()
     {
-        var status = TrayStatus.From(scheduler.Rows, update, DateTimeOffset.UtcNow);
+        var status = TrayStatus.From(scheduler.Rows, update?.Version, DateTimeOffset.UtcNow);
         if (status.Equals(shown)) return;
         shown = status;
         var old = icon.Icon;
@@ -84,24 +85,61 @@ internal sealed class TrayApp : ApplicationContext
     {
         if (e.Button == MouseButtons.Right)
         {
-            Native.SetForegroundWindow(invoker.Handle);   // 否则点别处时菜单不会消失
+            Native.SetForegroundWindow(invoker.Handle);   // Dismiss the menu when clicking elsewhere.
             Menu().Show(Cursor.Position);
         }
-        else if (e.Button == MouseButtons.Left && panel == null && DateTime.UtcNow - panelClosed > TimeSpan.FromMilliseconds(300)) OpenPanel();   // 面板开着时，点图标会先让它失去焦点而关闭
+        // Clicking the icon while the panel is open first closes it by taking focus.
+        else if (e.Button == MouseButtons.Left && panel == null && DateTime.UtcNow - panelClosed > TimeSpan.FromMilliseconds(300)) OpenPanel();
     }
 
     private void CheckForUpdate()
     {
+        updateTimer.Stop();
+        update = UpdateChecker.Available(Settings, Program.Version);
+        UpdateIcon();
         if (!Settings.ChecksForUpdates) return;
-        Task.Run(() => UpdateChecker.Check(Program.Version)).ContinueWith(task => Post(() =>
+        var now = DateTimeOffset.UtcNow;
+        var delay = UpdateChecker.Delay(Settings.LastUpdateCheck, now);
+        updateTimer.Interval = (int)Math.Ceiling((delay > TimeSpan.Zero ? delay : UpdateChecker.Interval).TotalMilliseconds);
+        updateTimer.Start();
+        if (delay > TimeSpan.Zero) return;
+        // Count attempts, including failed requests, so relaunching cannot trigger a retry.
+        Settings.LastUpdateCheck = now;
+        Settings.Save();
+        Task.Run(UpdateChecker.Check).ContinueWith(task => Post(() =>
         {
-            if (!task.IsCompletedSuccessfully || !Settings.ChecksForUpdates) return;
-            update = task.Result;
+            if (!task.IsCompletedSuccessfully || task.Result is not { } release) return;
+            Settings.LatestRelease = release;
+            Settings.Save();
+            update = UpdateChecker.Available(Settings, Program.Version);
             UpdateIcon();
         }), TaskScheduler.Default);
     }
 
-    // 面板
+    private async void InstallUpdate(UpdateChecker.Release release)
+    {
+        if (isUpdating || update != release) return;
+        if (!Dialogs.Confirm(L($"Update to QuotaKite {release.Version}?", $"更新到 QuotaKite {release.Version}？"),
+            L("QuotaKite will download the installer from GitHub and open it. Installation will close QuotaKite.", "QuotaKite 将从 GitHub 下载并打开安装程序。安装时会关闭 QuotaKite。"),
+            L("Download and Install", "下载并安装"))) return;
+        isUpdating = true;
+        try
+        {
+            await UpdateInstaller.Run(release);
+        }
+        catch (Exception e) when (e is IOException or InvalidDataException or UnauthorizedAccessException or HttpRequestException
+            or OperationCanceledException or System.ComponentModel.Win32Exception or InvalidOperationException)
+        {
+            var message = e is InvalidDataException
+                ? L("The update failed verification. Nothing was installed.", "更新包校验失败，未安装更新。")
+                : L("Try again or download the update from GitHub.", "请重试，或前往 GitHub 手动下载更新。");
+            if (Dialogs.Confirm(L("Couldn't Update QuotaKite", "无法更新 QuotaKite"), message, L("Open Release Page", "打开发布页")))
+                OpenWebsite(release.Page);
+        }
+        finally { isUpdating = false; }
+    }
+
+    // Panel
 
     private void OpenPanel()
     {
@@ -136,7 +174,7 @@ internal sealed class TrayApp : ApplicationContext
 
     private void UpdatePanel() => panel?.Show(scheduler, tokens);
 
-    // 菜单
+    // Menu
 
     private ContextMenuStrip NewMenu()
     {
@@ -149,9 +187,17 @@ internal sealed class TrayApp : ApplicationContext
     {
         var menu = NewMenu();
         var items = menu.Items;
-        if (update is { } version)
+        if (isUpdating)
         {
-            Add(items, L($"Download QuotaKite {version}…", $"下载 QuotaKite {version}…"), () => OpenWebsite(UpdateChecker.ReleasePage(version)));
+            items.Add(new ToolStripMenuItem(L("Updating QuotaKite…", "正在更新 QuotaKite…")) { Enabled = false });
+            items.Add(new ToolStripSeparator());
+        }
+        else if (update is { } release)
+        {
+            if (release.Digest != null)
+                Add(items, L($"Update to QuotaKite {release.Version}…", $"更新到 QuotaKite {release.Version}…"), () => InstallUpdate(release));
+            else
+                Add(items, L($"View QuotaKite {release.Version} on GitHub…", $"在 GitHub 上查看 QuotaKite {release.Version}…"), () => OpenWebsite(release.Page));
             items.Add(new ToolStripSeparator());
         }
         Add(items, L("Refresh Now", "立即刷新"), () => scheduler.Refresh(Trigger.Manual));
@@ -183,8 +229,6 @@ internal sealed class TrayApp : ApplicationContext
         {
             Settings.ChecksForUpdates = !Settings.ChecksForUpdates;
             Settings.Save();
-            update = null;
-            UpdateIcon();
             CheckForUpdate();
         }, Settings.ChecksForUpdates);
         var languages = Submenu(items, "Language / 语言");

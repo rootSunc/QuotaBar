@@ -16,9 +16,11 @@ struct Settings: Codable {
     var loginItemSet: Bool?
     /// 界面语言；nil 为默认的英文
     var language: Language?
-    /// 是否检查新版本；nil 为默认的开启
+    /// Automatic checks are on by default. Keep the last result across restarts.
     var checksForUpdates: Bool?
-    /// 是否统计 Token 用量；nil 为默认的开启
+    var lastUpdateCheck: Date?
+    var latestRelease: UpdateChecker.Release?
+    /// Token counting is on by default.
     var countsTokens: Bool?
     /// 手动填写过密钥的账户，密钥本身在钥匙串里
     var keys: [SavedKey]?

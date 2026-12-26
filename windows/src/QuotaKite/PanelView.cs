@@ -53,7 +53,10 @@ internal sealed class PanelView
         public void Draw()
         {
             var sections = view.Sections;
-            var title = String("QuotaKite", Left, 13, 14, true, Theme.Primary);
+            var logo = new RectangleF(Left - 2, 14, 20, 20);
+            if (BrandIcon != null) Graphics.DrawImage(BrandIcon, logo);
+            var titleX = BrandIcon == null ? Left : logo.Right + 2;
+            var title = String("QuotaKite", titleX, 14, 13, true, Theme.Primary);
             RefreshSymbol(view.IsRefreshing ? Theme.Separator : Theme.Secondary);
             if (view.ShowsTokens)
             {
@@ -61,7 +64,7 @@ internal sealed class PanelView
                 foreach (var (index, height) in new[] { 7f, 13f, 10f }.Index())
                     Fill(Theme.Blue, new RectangleF(TokensButton.X + 7 + index * 5, 30.5f - height, 3.5f, height), 1);
             }
-            Overview(Left + title + 8, (view.ShowsTokens ? TokensButton : RefreshButton).X - 6);
+            Overview(titleX + title + 6, (view.ShowsTokens ? TokensButton : RefreshButton).X - 6);
             if (sections.Count == 0) String(view.IsLoaded ? L("No signed-in AI tools were detected on this PC.", "没有在本机检测到已登录的 AI 工具") : L("Loading…", "正在读取…"), Left, Header + 10, 12, false, Theme.Secondary, limit: Right - Left);
             if (view.IsEmpty)
             {
@@ -102,10 +105,16 @@ internal sealed class PanelView
             var largest = idle > 0 && ending > 0 && high > 0 ? Math.Max(idle, Math.Max(ending, high)) : 0;
             (string Name, int Count, TagKind Kind)[] counts = [
                 ("0%", idle, TagKind.Idle),
-                (L(largest >= 100 ? "Soon" : "Resets soon", "快重置"), ending, TagKind.Ending),
-                (L("Low", "快用完"), high, TagKind.High)
+                (L(largest >= 10 ? "Soon" : "Resets soon", largest >= 100 ? "重置" : "快重置"), ending, TagKind.Ending),
+                (L("Low", largest >= 100 ? "将尽" : "快用完"), high, TagKind.High)
             ];
-            var (size, inset, gap) = largest >= 10 ? (9.5f, 8, 4) : largest > 0 && Text.Current == Language.En ? (10.5f, 8, 7) : (11f, 9, 10);
+            var (size, inset, gap) = largest switch
+            {
+                0 => (11f, 9, 10),
+                >= 10 => (9.5f, 8, 4),
+                _ when Text.Current == Language.En => (10f, 8, 4),
+                _ => (10.5f, 8, 8)
+            };
             var edge = right;
             foreach (var (name, count, kind) in counts)
             {

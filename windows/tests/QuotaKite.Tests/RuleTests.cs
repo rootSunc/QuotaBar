@@ -130,6 +130,49 @@ public sealed class RuleTests : IDisposable
         Assert.Null(UpdateChecker.Newer("v1.0", "1.0.0"));
         Assert.Null(UpdateChecker.Newer("v0.2.0", "0.3.0"));
         Assert.Null(UpdateChecker.Newer("nightly/../x", "0.3.0"));
+        Assert.Null(UpdateChecker.Newer("v+1.0", "0.3.0"));
+    }
+
+    [Fact]
+    public void WeeklyUpdateCheckSurvivesRestart()
+    {
+        Assert.Equal(TimeSpan.Zero, UpdateChecker.Delay(null, Now));
+        Assert.Equal(TimeSpan.FromSeconds(604800), UpdateChecker.Delay(Now, Now));
+        Assert.Equal(TimeSpan.FromSeconds(1), UpdateChecker.Delay(Now.AddSeconds(-604799), Now));
+        Assert.Equal(TimeSpan.Zero, UpdateChecker.Delay(Now.AddSeconds(-604800), Now));
+        Assert.Equal(TimeSpan.Zero, UpdateChecker.Delay(Now.AddSeconds(60), Now));
+
+        var release = new UpdateChecker.Release("v0.10.0", null);
+        new Settings { LastUpdateCheck = Now.AddHours(-6), LatestRelease = release }.Save();
+        var saved = Settings.Load();
+        Assert.Equal(TimeSpan.FromSeconds(583200), UpdateChecker.Delay(saved.LastUpdateCheck, Now));
+        Assert.Equal(release, UpdateChecker.Available(saved, "0.9.3"));
+        Assert.Null(UpdateChecker.Available(saved, "0.10.0"));
+        saved.ChecksForUpdates = false;
+        Assert.Null(UpdateChecker.Available(saved, "0.9.3"));
+    }
+
+    [Fact]
+    public void UpdateAsset()
+    {
+        const string digest = "sha256:ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad";
+        const string asset = UpdateChecker.Release.Asset;
+        var release = UpdateChecker.ParseRelease(Parse($$"""
+            {"tag_name":"v0.10.0","assets":[
+                {"name":"{{asset}}.sha256","digest":"ignored"},
+                {"name":"{{asset}}","digest":"{{digest}}","browser_download_url":"https://example.com/other"}]}
+            """));
+        Assert.NotNull(release);
+        Assert.Equal("0.10.0", release.Version);
+        Assert.Equal("https://github.com/rootSunc/QuotaKite/releases/download/v0.10.0/QuotaKite-Setup.exe", release.Download);
+        Assert.True(release.Verifies(new MemoryStream("abc"u8.ToArray())));
+        Assert.False(release.Verifies(new MemoryStream("changed"u8.ToArray())));
+        var missing = UpdateChecker.ParseRelease(Parse("""{"tag_name":"0.10.0"}"""));
+        Assert.NotNull(missing);
+        Assert.Null(missing.Digest);
+        Assert.Equal("https://github.com/rootSunc/QuotaKite/releases/tag/0.10.0", missing.Page);
+        Assert.Null(UpdateChecker.ParseRelease(Parse($$"""{"tag_name":"v0.10.0","assets":[{"name":"{{asset}}","digest":"sha256:abc"}]}"""))?.Digest);
+        Assert.Null(UpdateChecker.ParseRelease(Parse("""{"tag_name":"nightly/../x"}""")));
     }
 
     [Fact]

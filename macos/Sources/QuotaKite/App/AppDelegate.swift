@@ -3,7 +3,9 @@ import ServiceManagement
 
 final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     let scheduler = Scheduler()
-    private let updates = UpdateChecker()
+    private var updateTimer: Timer?
+    private var update: UpdateChecker.Release?
+    private var isUpdating = false
     private let tokens = TokenCounter()
     private var item: NSStatusItem!
     private var panel: NSPanel?
@@ -20,7 +22,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         item.button?.sendAction(on: [.leftMouseDown, .rightMouseDown])
         item.button?.imagePosition = .imageOnly
         updateTitle()
-        let logging = CommandLine.arguments.contains("--log")   // 调试：每次变化打印一行
+        let logging = CommandLine.arguments.contains("--log")
         scheduler.onChange = { [unowned self] in
             updateTitle()
             layout()
@@ -35,11 +37,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         if scheduler.settings.countsTokens ?? true { tokens.start() }
         installEditMenu()
         enableLoginItemOnce()
-        updates.onChange = { [unowned self] in
-            updateTitle()
-            if logging { print("update", updates.available ?? "-") }
-        }
-        updates.start(enabled: scheduler.settings.checksForUpdates ?? true)
+        checkForUpdate()
         let opensTokens = CommandLine.arguments.contains("--open-tokens")
         if opensTokens || CommandLine.arguments.contains("--open-panel") {
             DispatchQueue.main.asyncAfter(deadline: .now() + 1) { self.openPanel(); if opensTokens { self.showTokens() } }
@@ -48,7 +46,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     func applicationWillTerminate(_ notification: Notification) { scheduler.flush() }
 
-    /// 菜单栏应用没有主菜单，不加这几项就不能在输入框里用 ⌘V
+    /// Menu bar apps need an Edit menu for standard text shortcuts.
     private func installEditMenu() {
         let edit = NSMenu(title: "Edit"), item = NSMenuItem(), main = NSMenu()
         edit.addItem(withTitle: "Cut", action: #selector(NSText.cut(_:)), keyEquivalent: "x")
@@ -69,11 +67,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         } catch { NSLog("QuotaKite: could not register login item: %@", error.localizedDescription) }   // Retry on the next launch.
     }
 
-    // MARK: 菜单栏
+    // MARK: Menu bar
 
     private func updateTitle() {
         guard let button = item.button else { return }
-        let status = StatusImage(scheduler.rows, update: updates.available)
+        let status = StatusImage(scheduler.rows, update: update?.version)
         guard status != shown else { return }
         shown = status
         button.image = status.image()
@@ -88,7 +86,60 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         } else if panel != nil { closePanel() } else { openPanel() }
     }
 
-    // MARK: 面板
+    private func checkForUpdate() {
+        updateTimer?.invalidate()
+        guard scheduler.settings.checksForUpdates ?? true,
+              let current = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String else {
+            update = nil
+            updateTitle()
+            return
+        }
+        update = UpdateChecker.available(in: scheduler.settings, current: current)
+        updateTitle()
+        let now = Date(), delay = UpdateChecker.delay(since: scheduler.settings.lastUpdateCheck, now: now)
+        let next = now.addingTimeInterval(delay > 0 ? delay : UpdateChecker.interval)
+        let timer = Timer(fire: next, interval: 0, repeats: false) { [weak self] _ in self?.checkForUpdate() }
+        timer.tolerance = 600
+        RunLoop.main.add(timer, forMode: .common)
+        updateTimer = timer
+        guard delay == 0 else { return }
+        // Count attempts, including failed requests, so relaunching cannot trigger a retry.
+        scheduler.settings.lastUpdateCheck = now
+        DispatchQueue.global(qos: .utility).async {
+            guard let release = UpdateChecker.check() else { return }
+            DispatchQueue.main.async {
+                self.scheduler.settings.latestRelease = release
+                self.update = UpdateChecker.available(in: self.scheduler.settings, current: current)
+                self.updateTitle()
+                if CommandLine.arguments.contains("--log") { print("update", self.update?.version ?? "-") }
+            }
+        }
+    }
+
+    private func installUpdate(_ release: UpdateChecker.Release) {
+        guard !isUpdating, update == release else { return }
+        guard alert(L("Update to QuotaKite \(release.version)?", "更新到 QuotaKite \(release.version)？"),
+                    L("QuotaKite will download the update from GitHub and restart.", "QuotaKite 将从 GitHub 下载更新并重新启动。"),
+                    buttons: [L("Update and Restart", "更新并重启"), L("Cancel", "取消")]) else { return }
+        isUpdating = true
+        Task { @MainActor in
+            do {
+                try await UpdateInstaller.install(release)
+                NSApp.terminate(nil)
+            } catch {
+                isUpdating = false
+                let message = (error as? UpdateInstaller.Failure) == .invalidPackage
+                    ? L("The update failed verification. Nothing was installed.", "更新包校验失败，未安装更新。")
+                    : L("Try again or download the update from GitHub.", "请重试，或前往 GitHub 手动下载更新。")
+                if alert(L("Couldn't Update QuotaKite", "无法更新 QuotaKite"), message,
+                         buttons: [L("Open Release Page", "打开发布页"), L("Cancel", "取消")]) {
+                    NSWorkspace.shared.open(release.page)
+                }
+            }
+        }
+    }
+
+    // MARK: Panel
 
     private func openPanel(showingTokens: Bool = false) {
         let panel = NSPanel(contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: true)
@@ -183,12 +234,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         view.needsDisplay = true
     }
 
-    // MARK: 菜单
+    // MARK: Menu
 
     private func makeMenu() -> NSMenu {
         let menu = NSMenu()
-        if let version = updates.available {
-            add(menu, L("Download QuotaKite \(version)…", "下载 QuotaKite \(version)…")) { [unowned self] in updates.openReleasePage() }
+        if isUpdating {
+            menu.addItem(NSMenuItem(title: L("Updating QuotaKite…", "正在更新 QuotaKite…"), action: nil, keyEquivalent: ""))
+            menu.addItem(.separator())
+        } else if let update {
+            if update.digest != nil {
+                add(menu, L("Update to QuotaKite \(update.version)…", "更新到 QuotaKite \(update.version)…")) { [unowned self] in installUpdate(update) }
+            } else {
+                add(menu, L("View QuotaKite \(update.version) on GitHub…", "在 GitHub 上查看 QuotaKite \(update.version)…")) { NSWorkspace.shared.open(update.page) }
+            }
             menu.addItem(.separator())
         }
         add(menu, L("Refresh Now", "立即刷新")) { [unowned self] in scheduler.refresh(.manual) }
@@ -227,10 +285,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             counting ? tokens.stop() : tokens.start()
             if counting, view is TokenView { showQuotas() } else { layout() }
         }
-        let checking = updates.isEnabled
+        let checking = scheduler.settings.checksForUpdates ?? true
         add(menu, L("Check for Updates Automatically", "自动检查更新"), checked: checking) { [unowned self] in
             scheduler.settings.checksForUpdates = !checking
-            updates.isEnabled = !checking
+            checkForUpdate()
         }
         let languages = NSMenu()
         for language in Language.allCases { add(languages, language.name, checked: language == .current) { [unowned self] in setLanguage(language) } }

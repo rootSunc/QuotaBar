@@ -56,6 +56,10 @@ final class RuleTests: XCTestCase {
     }
 
     func testSummaryAndStatusImage() {
+        XCTAssertNotNil(NSImage.quotaKiteLogo)
+        let empty = StatusImage([]).image()
+        XCTAssertFalse(empty.isTemplate)
+        XCTAssertEqual(empty.size.width, empty.size.height)
         let soon = now.addingTimeInterval(1800), later = now.addingTimeInterval(4 * 86400)
         let rows = [
             row(.claude, [Window(kind: .fiveHour, used: 30, resetsAt: soon), Window(kind: .weekly, used: 0, resetsAt: later)]),
@@ -125,8 +129,44 @@ final class RuleTests: XCTestCase {
         XCTAssertNil(UpdateChecker.newer("v1.0", than: "1.0.0"))
         XCTAssertNil(UpdateChecker.newer("v0.2.0", than: "0.3.0"))
         XCTAssertNil(UpdateChecker.newer("nightly/../x", than: "0.3.0"))
+        XCTAssertNil(UpdateChecker.newer("v+1.0", than: "0.3.0"))
         XCTAssertNotEqual(StatusImage([], update: "9.9"), StatusImage([]), "有新版时要重画图标")
         XCTAssertGreaterThan(StatusImage([], update: "9.9").image().size.width, StatusImage([]).image().size.width)
+    }
+
+    func testWeeklyUpdateCheckSurvivesRestart() throws {
+        XCTAssertEqual(UpdateChecker.delay(since: nil, now: now), 0)
+        XCTAssertEqual(UpdateChecker.delay(since: now, now: now), 604800)
+        XCTAssertEqual(UpdateChecker.delay(since: now.addingTimeInterval(-604799), now: now), 1)
+        XCTAssertEqual(UpdateChecker.delay(since: now.addingTimeInterval(-604800), now: now), 0)
+        XCTAssertEqual(UpdateChecker.delay(since: now.addingTimeInterval(60), now: now), 0)
+
+        let release = UpdateChecker.Release(tag: "v0.10.0", digest: nil)
+        let settings = Settings(lastUpdateCheck: now.addingTimeInterval(-6 * 3600), latestRelease: release)
+        var saved = try JSONDecoder().decode(Settings.self, from: JSONEncoder().encode(settings))
+        XCTAssertEqual(UpdateChecker.delay(since: saved.lastUpdateCheck, now: now), 583200)
+        XCTAssertEqual(UpdateChecker.available(in: saved, current: "0.9.3"), release)
+        XCTAssertNil(UpdateChecker.available(in: saved, current: "0.10.0"))
+        saved.checksForUpdates = false
+        XCTAssertNil(UpdateChecker.available(in: saved, current: "0.9.3"))
+    }
+
+    func testUpdateAsset() throws {
+        let digest = "sha256:ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
+        let asset = UpdateChecker.Release.asset
+        let release = try XCTUnwrap(UpdateChecker.parse(["tag_name": "v0.10.0", "assets": [
+            ["name": asset + ".sha256", "digest": "ignored"],
+            ["name": asset, "digest": digest, "browser_download_url": "https://example.com/other"]
+        ]]))
+        XCTAssertEqual(release.version, "0.10.0")
+        XCTAssertEqual(release.download.absoluteString, "https://github.com/rootSunc/QuotaKite/releases/download/v0.10.0/QuotaKite.dmg")
+        XCTAssertTrue(release.verifies(Data("abc".utf8)))
+        XCTAssertFalse(release.verifies(Data("changed".utf8)))
+        let missing = try XCTUnwrap(UpdateChecker.parse(["tag_name": "0.10.0"]))
+        XCTAssertNil(missing.digest)
+        XCTAssertEqual(missing.page.absoluteString, "https://github.com/rootSunc/QuotaKite/releases/tag/0.10.0")
+        XCTAssertNil(UpdateChecker.parse(["tag_name": "v0.10.0", "assets": [["name": asset, "digest": "sha256:abc"]]])?.digest)
+        XCTAssertNil(UpdateChecker.parse(["tag_name": "nightly/../x"]))
     }
 
     func testOldSettingsStillLoad() throws {

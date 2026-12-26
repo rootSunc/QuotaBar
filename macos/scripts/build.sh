@@ -22,9 +22,11 @@ lipo -create "$@" -output "$app/Contents/MacOS/QuotaKite"
 strip -x "$app/Contents/MacOS/QuotaKite"
 cp Resources/Info.plist "$app/Contents/"
 for key in CFBundleShortVersionString CFBundleVersion; do plutil -replace $key -string "$(cat ../VERSION)" "$app/Contents/Info.plist"; done
-cp Resources/AppIcon.icns "$app/Contents/Resources/"
-# Include the SwiftPM resource bundle with the provider icons.
-cp -R "$bundle/QuotaKite_QuotaKite.bundle" "$app/Contents/Resources/"
+# Keep a single copy of the app icon where Finder can read it.
+resources="$app/Contents/Resources/QuotaKite_QuotaKite.bundle"
+cp -R "$bundle/QuotaKite_QuotaKite.bundle" "$resources"
+if [ -d "$resources/Contents/Resources" ]; then resources="$resources/Contents/Resources"; fi
+mv "$resources/AppIcon.icns" "$app/Contents/Resources/"
 cp -R ../shared/claude-plugin/.claude-plugin ../shared/claude-plugin/hooks "$app/Contents/Resources/claude-plugin/"
 rm -rf "$app/Contents/Resources/claude-plugin/.claude-plugin/types"
 if [ -n "$SIGN_IDENTITY" ]; then codesign --force --options runtime --timestamp --sign "$SIGN_IDENTITY" "$app"; else codesign --force --sign - "$app"; fi
