@@ -193,6 +193,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     private func show(_ view: PanelView) {
         guard let panel, let glass else { return }
+        panel.acceptsMouseMovedEvents = view is TokenView
         view.autoresizingMask = [.width, .height]
         view.onMenu = { [unowned self] view, point in makeMenu().popUp(positioning: nil, at: point, in: view) }
         self.view?.removeFromSuperview()

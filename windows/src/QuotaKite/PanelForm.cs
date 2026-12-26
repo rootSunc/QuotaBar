@@ -5,13 +5,13 @@ internal sealed class PanelForm : Form
 {
     private readonly PanelView view = new();
     private readonly TokenView tokens = new();
-    private readonly ToolTip tokenTip = new();
+    private readonly ToolTip toolTip = new();
     private bool showsTokens;
     private readonly Point anchor;
     private readonly Action refresh, countTokens;
     private readonly Action<Control, Point> menu, add;
     private readonly System.Windows.Forms.Timer clock = new() { Interval = 30_000 };   // Update countdowns
-    /// 弹出菜单时面板会失去焦点，这时不关闭
+    /// Keep the panel open when a popup menu takes focus.
     [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
     public bool KeepOpen { get; set; }
 
@@ -27,7 +27,7 @@ internal sealed class PanelForm : Form
         DoubleBuffered = true;
         ResizeRedraw = true;
         Text = "QuotaKite";
-        Location = anchor;   // 先放到托盘所在的屏幕，才能得到那块屏幕的缩放比例
+        Location = anchor;   // Pick up the scale factor of the screen containing the tray.
         clock.Tick += (_, _) => { if (showsTokens) countTokens(); Invalidate(); };
         clock.Start();
     }
@@ -40,7 +40,7 @@ internal sealed class PanelForm : Form
         {
             var parameters = base.CreateParams;
             parameters.ClassStyle |= 0x20000;   // CS_DROPSHADOW
-            parameters.ExStyle |= 0x80;         // WS_EX_TOOLWINDOW：不出现在 Alt+Tab 里
+            parameters.ExStyle |= 0x80;         // WS_EX_TOOLWINDOW keeps the popup out of Alt+Tab.
             return parameters;
         }
     }
@@ -48,7 +48,7 @@ internal sealed class PanelForm : Form
     protected override void OnHandleCreated(EventArgs e)
     {
         base.OnHandleCreated(e);
-        var round = 2;   // Windows 11 的圆角；Windows 10 会忽略
+        var round = 2;   // Rounded corners on Windows 11. Ignored on Windows 10.
         Native.DwmSetWindowAttribute(Handle, 33, ref round, sizeof(int));
     }
 
@@ -61,32 +61,34 @@ internal sealed class PanelForm : Form
         Arrange();
     }
 
-    /// 在额度和 Token 用量之间切换
+    /// Switch between quota and token views.
     public void Switch(bool toTokens)
     {
         if (showsTokens == toTokens) return;
         (showsTokens, offset, view.Focused) = (toTokens, 0, null);
+        tokens.Hover(null);
         Arrange();
         if (toTokens) countTokens();
     }
 
     private void Arrange()
     {
-        if (showsTokens || !view.ShowsTokens) UpdateTokenTip(false);
+        UpdateToolTip();
         var area = Screen.FromPoint(anchor).WorkingArea;
         var gap = (int)(10 * Zoom);
         var size = new Size((int)(Canvas.Width * Zoom), (int)Math.Ceiling((showsTokens ? tokens.Height(DateTimeOffset.UtcNow) : view.Height) * Zoom));
-        // 全部展开后可能比屏幕还高，超出的部分用滚轮看
+        // Allow scrolling if expanded rows exceed the available height.
         var height = Math.Min(size.Height, area.Height - gap * 2);
         limit = size.Height - height;
         offset = Math.Clamp(offset, 0, limit);
         var x = Math.Clamp(anchor.X - size.Width / 2, area.Left + gap, Math.Max(area.Left + gap, area.Right - size.Width - gap));
-        // 任务栏在上方时从上往下展开，否则从下往上
+        // Grow away from the taskbar.
         var y = anchor.Y < area.Top + area.Height / 2 ? area.Top + gap : area.Bottom - height - gap;
         Bounds = new Rectangle(x, y, size.Width, height);
         AccessibleName = "QuotaKite";
-        AccessibleDescription = showsTokens ? tokens.Description(DateTimeOffset.UtcNow) : string.Join("; ", view.Rows.Select(row => $"{row.Account.Provider.Name()} {row.Name}: " + string.Join(", ", row.Windows.Select(window =>
-            window.Current(DateTimeOffset.UtcNow) is { } used ? $"{window.Label} {Format.Round(used)}%" : window.UnlimitedText).DefaultIfEmpty(row.Error?.Text ?? L("No data", "无数据")))));
+        var now = DateTimeOffset.UtcNow;
+        AccessibleDescription = showsTokens ? tokens.Description(now) : string.Join("; ", view.Rows.Select(row => $"{row.Account.Provider.Name()} {row.Name}: " + string.Join(", ", row.Windows.Select(window =>
+            window.Current(now) is { } used ? $"{Format.Round(used)}%, " + (Format.ResetDetail(window, now) ?? window.Label + " " + Format.ResetText(window, now)) : window.UnlimitedText).DefaultIfEmpty(row.Error?.Text ?? L("No data", "无数据")))));
         Invalidate();
     }
     private int offset, limit;
@@ -106,7 +108,7 @@ internal sealed class PanelForm : Form
     protected override void OnMouseDown(MouseEventArgs e)
     {
         base.OnMouseDown(e);
-        UpdateTokenTip(false);
+        UpdateToolTip();
         var point = ToView(e.Location);
         if (e.Button == MouseButtons.Right) menu(this, e.Location);
         else if (e.Button != MouseButtons.Left) return;
@@ -126,25 +128,33 @@ internal sealed class PanelForm : Form
         var point = ToView(e.Location);
         var provider = showsTokens ? null : view.ProductAt(point);
         var onTokens = !showsTokens && view.ShowsTokens && PanelView.TokensButton.Contains(point);
-        UpdateTokenTip(onTokens);
+        if (showsTokens && tokens.Hover(point)) Invalidate();
+        UpdateToolTip(onTokens ? L("View token usage", "查看 Token 用量")
+            : !showsTokens && view.ResetAt(point) is { } window ? Format.ResetDetail(window, DateTimeOffset.UtcNow) ?? "" : "");
         var onButton = onTokens || Canvas.MenuButton.Contains(point) || (showsTokens ? TokenView.BackButton.Contains(point)
             : PanelView.RefreshButton.Contains(point) || (view.IsEmpty && PanelView.AddButton.Contains(point)));
         Cursor = provider != null || onButton ? Cursors.Hand : Cursors.Default;
         Focus(provider);
     }
-    private void UpdateTokenTip(bool visible)
+    private void UpdateToolTip(string label = "")
     {
-        var label = visible ? L("View token usage", "查看 Token 用量") : string.Empty;
-        if (tokenTip.GetToolTip(this) != label) tokenTip.SetToolTip(this, label);
+        if (toolTip.GetToolTip(this) != label) toolTip.SetToolTip(this, label);
     }
-    protected override void OnMouseLeave(EventArgs e) { base.OnMouseLeave(e); UpdateTokenTip(false); Focus(null); }
+    protected override void OnMouseLeave(EventArgs e)
+    {
+        base.OnMouseLeave(e);
+        UpdateToolTip();
+        if (tokens.Hover(null)) Invalidate();
+        Focus(null);
+    }
     private void Focus(Provider? provider) { if (view.Focused != provider) { view.Focused = provider; Invalidate(); } }
 
     protected override void OnMouseWheel(MouseEventArgs e)
     {
         base.OnMouseWheel(e);
-        UpdateTokenTip(false);
+        UpdateToolTip();
         offset = Math.Clamp(offset - e.Delta / 2, 0, limit);
+        if (showsTokens) tokens.Hover(ToView(e.Location));
         Invalidate();
     }
 
@@ -169,5 +179,5 @@ internal sealed class PanelForm : Form
 
     protected override void OnDpiChanged(DpiChangedEventArgs e) { base.OnDpiChanged(e); BeginInvoke(Arrange); }
     protected override void OnDeactivate(EventArgs e) { base.OnDeactivate(e); if (!KeepOpen) Close(); }
-    protected override void Dispose(bool disposing) { if (disposing) { clock.Dispose(); tokenTip.Dispose(); } base.Dispose(disposing); }
+    protected override void Dispose(bool disposing) { if (disposing) { clock.Dispose(); toolTip.Dispose(); } base.Dispose(disposing); }
 }

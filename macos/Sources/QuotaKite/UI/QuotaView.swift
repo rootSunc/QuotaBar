@@ -13,7 +13,7 @@ final class QuotaView: PanelView, NSViewToolTipOwner {
         didSet {
             guard oldValue != showsTokens else { return }
             window?.invalidateCursorRects(for: self)
-            updateTokenToolTip()
+            updateToolTips()
         }
     }
     var onTokens: () -> Void = {}
@@ -27,6 +27,9 @@ final class QuotaView: PanelView, NSViewToolTipOwner {
     private var refreshButton: NSRect { menuButton.offsetBy(dx: -28, dy: 0) }
     private var tokensButton: NSRect { refreshButton.offsetBy(dx: -26, dy: 0) }
     private var tokensLabel: String { L("View token usage", "查看 Token 用量") }
+    private struct ResetTarget: Equatable { let frame: NSRect; let window: Window }
+    private var resetTargets: [ResetTarget] = []
+    private var tooltipWindows: [NSView.ToolTipTag: Window] = [:]
 
     private struct Section { var provider: Provider; var rows: [Row]; var y: CGFloat; var height: CGFloat }
     private var sections: [Section] {
@@ -49,6 +52,8 @@ final class QuotaView: PanelView, NSViewToolTipOwner {
 
     override func drawContent() {
         let left = Self.margin, right = Self.width - Self.margin, sections = sections
+        let now = Date()
+        var targets: [ResetTarget] = []
         let logo = NSRect(x: left - 2, y: 13, width: 20, height: 20)
         NSImage.quotaKiteLogo?.draw(in: logo, from: .zero, operation: .sourceOver, fraction: 1, respectFlipped: true, hints: nil)
         let titleX = NSImage.quotaKiteLogo == nil ? left : logo.maxX + 2
@@ -69,7 +74,12 @@ final class QuotaView: PanelView, NSViewToolTipOwner {
         for section in sections {
             NSColor.separatorColor.setFill()
             NSRect(x: left, y: section.y, width: right - left, height: 0.5).fill()
-            drawProduct(section, left, right)
+            let summary = Summary(section.rows, now: now)
+            drawProduct(section, summary, left, right, now)
+            if let window = summary.headline?.window, window.resetTime(now) != nil {
+                let frame = NSRect(x: right - 176, y: section.y, width: 160, height: Self.product)
+                targets.append(ResetTarget(frame: frame, window: window))
+            }
             guard expanded.contains(section.provider) else { continue }
             var y = section.y + Self.product
             for (index, row) in section.rows.enumerated() {
@@ -85,8 +95,20 @@ final class QuotaView: PanelView, NSViewToolTipOwner {
                     text(row.error?.text ?? L("Loading…", "正在读取…"), left + Self.indent, y + 2, 11, .regular, .tertiaryLabelColor, max: right - left - Self.indent)
                     y += Self.line
                 }
-                for window in windows { draw(window, row, y, right); y += Self.line }
+                for window in windows {
+                    let time = window.resetTime(now)
+                    draw(window, row, y, right, time, now)
+                    if time != nil {
+                        let frame = NSRect(x: left + Self.indent, y: y, width: right - left - Self.indent, height: Self.line)
+                        targets.append(ResetTarget(frame: frame, window: window))
+                    }
+                    y += Self.line
+                }
             }
+        }
+        if targets != resetTargets {
+            resetTargets = targets
+            updateToolTips()
         }
     }
 
@@ -116,9 +138,9 @@ final class QuotaView: PanelView, NSViewToolTipOwner {
         }
     }
 
-    /// 产品行：名称和状态标签，右侧为最紧张的窗口
-    private func drawProduct(_ section: Section, _ left: CGFloat, _ right: CGFloat) {
-        let y = section.y, x = left + Self.indent, summary = Summary(section.rows), edge = right - 16
+    /// The right side summarizes the window closest to its limit.
+    private func drawProduct(_ section: Section, _ summary: Summary, _ left: CGFloat, _ right: CGFloat, _ now: Date) {
+        let y = section.y, x = left + Self.indent, edge = right - 16
         icon(section.provider).draw(in: NSRect(x: left, y: y + 14, width: 24, height: 24), from: .zero, operation: .sourceOver, fraction: 1, respectFlipped: true, hints: nil)
         let nameWidth = text(section.provider.name, x, y + 9, 13, .semibold)
         if section.rows.count > 1 { text(L("\(section.rows.count) accounts", "\(section.rows.count) 个账户"), x + nameWidth + 6, y + 11, 10.5, .regular, .tertiaryLabelColor) }
@@ -127,7 +149,7 @@ final class QuotaView: PanelView, NSViewToolTipOwner {
         var detail: CGFloat = 0
         if let (window, used) = summary.headline {
             text("\(Int(used.rounded()))%", edge, y + 7, 15, .semibold, used >= 80 ? tint(used) : window.isIdle() ? .systemGreen : .labelColor, alignRight: true)
-            detail = text(window.label + " · " + resetText(window), edge, y + 28, 10.5, .regular, .tertiaryLabelColor, alignRight: true, max: 160)
+            detail = text(window.label + " · " + window.resetText(now), edge, y + 28, 10.5, .regular, .tertiaryLabelColor, alignRight: true, max: 160)
         } else if let count = tokensToday[section.provider], !section.rows.contains(where: { $0.reading != nil }) {
             text(short(count), edge, y + 7, 15, .semibold, alignRight: true)
             detail = text(L("tokens today", "今天的 Token"), edge, y + 28, 10.5, .regular, .tertiaryLabelColor, alignRight: true)
@@ -149,11 +171,7 @@ final class QuotaView: PanelView, NSViewToolTipOwner {
         if summary.tags.isEmpty { text(section.rows.count == 1 ? section.rows[0].name : L("All good", "状态正常"), x, y + 28, 10.5, .regular, .tertiaryLabelColor, max: edge - detail - 8 - x) }
     }
 
-    private func resetText(_ window: Window) -> String {
-        window.isExpired() ? L("Reset", "已重置") : window.isNotStarted() ? L("Not started", "未开始") : window.resetsAt.map { countdown($0) } ?? "—"
-    }
-
-    /// 左侧套餐和账户名，右侧数据时间或错误
+    /// Plan and account on the left, last update or error on the right.
     private func status(_ row: Row, from x: CGFloat, to right: CGFloat, y: CGFloat) {
         var used: CGFloat = 0
         if let reading = row.reading {
@@ -163,14 +181,16 @@ final class QuotaView: PanelView, NSViewToolTipOwner {
         text([row.reading?.plan, row.name].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · "), x, y, 11, .regular, .secondaryLabelColor, max: right - x - used - 8)
     }
 
-    private func draw(_ window: Window, _ row: Row, _ y: CGFloat, _ right: CGFloat) {
-        let x = Self.margin + Self.indent, bar = x + (row.reading?.windows.contains { $0.group != nil } == true ? 114 : 52), expired = window.isExpired()
-        text(window.label, x, y + 2, 11, .regular, .secondaryLabelColor)
+    private func draw(_ window: Window, _ row: Row, _ y: CGFloat, _ right: CGFloat, _ time: String?, _ now: Date) {
+        let grouped = row.reading?.windows.contains { $0.group != nil } == true
+        let x = Self.margin + Self.indent, bar = x + (grouped ? 90 : 52)
+        let percent = right - 132
+        text(window.compactLabel, x, y + 2, grouped ? 10.5 : 11, .regular, .secondaryLabelColor, max: bar - x - 4)
         guard let used = window.used else {
             text(window.unlimitedText, bar, y + 2, 11, .regular, .secondaryLabelColor, max: right - bar)
             return
         }
-        let track = NSRect(x: bar, y: y + 6.5, width: right - 112 - bar, height: 5), shown = expired ? 0 : min(100, max(0, used))
+        let track = NSRect(x: bar, y: y + 6.5, width: percent - 40 - bar, height: 5), shown = window.isExpired(now) ? 0 : min(100, max(0, used))
         NSColor.labelColor.withAlphaComponent(0.1).setFill()
         NSBezierPath(roundedRect: track, xRadius: 2.5, yRadius: 2.5).fill()
         if shown > 0 {
@@ -180,26 +200,34 @@ final class QuotaView: PanelView, NSViewToolTipOwner {
             NSGradient(starting: color.withAlphaComponent(0.7 * strength), ending: color.withAlphaComponent(strength))?
                 .draw(in: NSBezierPath(roundedRect: fill, xRadius: 2.5, yRadius: 2.5), angle: 0)
         }
-        let idle = window.isIdle(), color: NSColor = idle ? readable(.systemGreen) : row.isStale ? .tertiaryLabelColor : shown >= 80 ? tint(shown) : .labelColor
-        text("\(Int(shown.rounded()))%", right - 70, y + 1.5, 11.5, .semibold, color, alignRight: true)
-        let ending = window.isEnding()
-        text(expired ? L("Refresh", "待刷新") : resetText(window), right, y + 2, 10.5, ending ? .semibold : .regular, ending ? readable(.systemPurple) : .tertiaryLabelColor, alignRight: true)
+        let idle = window.isIdle(now), color: NSColor = idle ? readable(.systemGreen) : row.isStale ? .tertiaryLabelColor : shown >= 80 ? tint(shown) : .labelColor
+        text("\(Int(shown.rounded()))%", percent, y + 1.5, 11.5, .semibold, color, alignRight: true)
+        if let time { text(time, right - 62, y + 2, 10, .regular, .secondaryLabelColor, alignRight: true) }
+        let ending = window.isEnding(now)
+        text(window.resetText(now), right, y + 2, 10.5, ending ? .semibold : .regular, ending ? readable(.systemPurple) : .secondaryLabelColor, alignRight: true)
     }
 
     // MARK: Interaction
 
     override func viewDidMoveToWindow() {
         super.viewDidMoveToWindow()
-        updateTokenToolTip()
+        updateToolTips()
     }
 
-    private func updateTokenToolTip() {
+    private func updateToolTips() {
         removeAllToolTips()
-        if showsTokens, window != nil { addToolTip(tokensButton, owner: self, userData: nil) }
+        tooltipWindows.removeAll(keepingCapacity: true)
+        guard window != nil else { return }
+        if showsTokens { addToolTip(tokensButton, owner: self, userData: nil) }
+        for target in resetTargets {
+            let tag = addToolTip(target.frame, owner: self, userData: nil)
+            tooltipWindows[tag] = target.window
+        }
     }
 
     func view(_ view: NSView, stringForToolTip tag: NSView.ToolTipTag, point: NSPoint, userData data: UnsafeMutableRawPointer?) -> String {
-        tokensLabel
+        if let window = tooltipWindows[tag] { return window.resetDetail(Date()) ?? "" }
+        return showsTokens ? tokensLabel : ""
     }
 
     override func resetCursorRects() {
@@ -230,7 +258,11 @@ final class QuotaView: PanelView, NSViewToolTipOwner {
             let open = expanded.contains(section.provider)
             let element = button(section.provider.name + (open ? L(", expanded", "，已展开") : L(", collapsed", "，已折叠")), NSRect(x: 0, y: section.y, width: bounds.width, height: section.height)) { [weak self] in self?.toggle(section.provider) }
             element.setAccessibilityValue(section.rows.map { row in
-                let windows = (row.reading?.windows ?? []).map { window in "\(window.label) \(window.current().map { "\(Int($0.rounded()))%，" + resetText(window) } ?? window.unlimitedText)" }
+                let now = Date()
+                let windows = (row.reading?.windows ?? []).map { window -> String in
+                    guard let used = window.current(now) else { return window.label + " " + window.unlimitedText }
+                    return "\(Int(used.rounded()))%, " + (window.resetDetail(now) ?? window.label + " " + window.resetText(now))
+                }
                 return ([row.name] + (windows.isEmpty ? [row.error?.text ?? L("No data", "无数据")] : windows)).joined(separator: " ")
             }.joined(separator: "；"))
             return element

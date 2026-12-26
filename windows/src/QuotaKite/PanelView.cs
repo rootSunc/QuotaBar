@@ -15,6 +15,8 @@ internal sealed class PanelView
     /// Products start collapsed each time the panel opens.
     public readonly HashSet<Provider> Expanded = [];
     public Provider? Focused;
+    private readonly List<(RectangleF Bounds, Window Window)> resetTargets = [];
+    public Window? ResetAt(PointF point) => resetTargets.Find(target => target.Bounds.Contains(point)).Window;
 
     public static readonly RectangleF RefreshButton = new(Canvas.Width - Margin - 54, 11, 28, 26);
     public static readonly RectangleF TokensButton = new(Canvas.Width - Margin - 84, 11, 28, 26);
@@ -52,6 +54,7 @@ internal sealed class PanelView
     {
         public void Draw()
         {
+            view.resetTargets.Clear();
             var sections = view.Sections;
             var logo = new RectangleF(Left - 2, 14, 20, 20);
             if (BrandIcon != null) Graphics.DrawImage(BrandIcon, logo);
@@ -126,7 +129,7 @@ internal sealed class PanelView
             }
         }
 
-        /// 产品行：名称和状态标签，右侧为最紧张的窗口
+        /// The right side summarizes the window closest to its limit.
         private void DrawProduct(Section section)
         {
             float y = section.Y, x = Left + Indent, edge = Right - 17;
@@ -141,6 +144,8 @@ internal sealed class PanelView
             {
                 String($"{Format.Round(used)}%", edge, y + 6, 15, true, used >= 80 ? Theme.Readable(Theme.Tint(used)) : window.IsIdle(now) ? Theme.Readable(Theme.Green) : Theme.Primary, alignRight: true);
                 detail = String(window.Label + " · " + Format.ResetText(window, now), edge, y + 29, 10.5f, false, Theme.Tertiary, alignRight: true, limit: 165);
+                if (Format.ResetTime(window, now) != null)
+                    view.resetTargets.Add((new RectangleF(edge - 165, y, 165, Product), window));
             }
             else if (view.TokensToday.TryGetValue(section.Provider, out var count) && section.Rows.All(row => row.Reading == null))
             {
@@ -172,7 +177,7 @@ internal sealed class PanelView
             }
         }
 
-        /// 左侧套餐和账户名，右侧数据时间或错误
+        /// Plan and account on the left, last update or error on the right.
         private void Status(Row row, float x, float y)
         {
             float used = 0;
@@ -187,11 +192,12 @@ internal sealed class PanelView
 
         private void DrawWindow(Window window, Row row, float y)
         {
-            float x = Left + Indent, bar = x + (row.Windows.Any(w => w.Group != null) ? 118 : 56);
-            String(window.Label, x, y + 2, 11, false, Theme.Secondary);
+            var grouped = row.Windows.Any(w => w.Group != null);
+            float x = Left + Indent, bar = x + (grouped ? 92 : 56), percent = Right - 136;
+            String(Format.CompactLabel(window), x, y + 2, grouped ? 10.5f : 11, false, Theme.Secondary, limit: bar - x - 4);
             if (window.Current(now) is not { } current) { String(window.UnlimitedText, bar, y + 2, 11, false, Theme.Secondary, limit: Right - bar); return; }
             var shown = Math.Clamp(current, 0, 100);
-            var track = new RectangleF(bar, y + 7.5f, Right - 116 - bar, 5);
+            var track = new RectangleF(bar, y + 7.5f, percent - 40 - bar, 5);
             Fill(Theme.Track, track, 2.5f);
             if (shown > 0)
             {
@@ -199,8 +205,13 @@ internal sealed class PanelView
                 Fill(Theme.Mix(Theme.Track, Theme.Tint(shown), row.Account.IsCurrent && !row.IsStale ? 1 : 0.6), track, 2.5f);
             }
             bool idle = window.IsIdle(now), ending = window.IsEnding(now);
-            String($"{Format.Round(shown)}%", Right - 74, y + 1.5f, 11.5f, true, idle ? Theme.Readable(Theme.Green) : row.IsStale ? Theme.Tertiary : shown >= 80 ? Theme.Readable(Theme.Tint(shown)) : Theme.Primary, alignRight: true);
-            String(window.IsExpired(now) ? L("Refresh", "待刷新") : Format.ResetText(window, now), Right, y + 2, 10.5f, ending, ending ? Theme.Readable(Theme.Purple) : Theme.Tertiary, alignRight: true);
+            String($"{Format.Round(shown)}%", percent, y + 1.5f, 11.5f, true, idle ? Theme.Readable(Theme.Green) : row.IsStale ? Theme.Tertiary : shown >= 80 ? Theme.Readable(Theme.Tint(shown)) : Theme.Primary, alignRight: true);
+            if (Format.ResetTime(window, now) is { } time)
+            {
+                String(time, Right - 65, y + 2, 10, false, Theme.Secondary, alignRight: true);
+                view.resetTargets.Add((new RectangleF(x, y, Right - x, PanelView.Line), window));
+            }
+            String(Format.ResetText(window, now), Right, y + 2, 10.5f, ending, ending ? Theme.Readable(Theme.Purple) : Theme.Secondary, alignRight: true);
         }
 
         private void RefreshSymbol(Color color)

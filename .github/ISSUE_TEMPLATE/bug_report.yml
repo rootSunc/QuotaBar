@@ -22,7 +22,7 @@ body:
     id: version
     attributes:
       label: QuotaKite and system versions
-      placeholder: QuotaKite 0.5.0, Windows 11 or macOS 15.2
+      placeholder: QuotaKite 0.6.0, Windows 11 or macOS 15.2
     validations:
       required: true
   - type: textarea

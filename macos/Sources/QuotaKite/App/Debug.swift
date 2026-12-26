@@ -122,6 +122,9 @@ enum Debug {
             view.appearance = NSAppearance(named: appearance)
             view.background = color
             write(view.render(scale: 2), "tokens")
+            // Preview the previous day using the same hit testing as the live chart.
+            view.hover(at: NSPoint(x: 311, y: 120))
+            write(view.render(scale: 2), "tokens-hover")
         }
     }
 }

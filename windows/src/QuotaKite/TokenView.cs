@@ -1,11 +1,12 @@
 namespace QuotaKite;
 
-/// Token 用量面板：今天的合计、近 14 天柱状图、各产品今天 / 7 天 / 30 天
+/// Hovering over the chart temporarily switches the summary and table to one day.
 internal sealed class TokenView
 {
     private const float ChartTop = 104, Chart = 64, Table = 200, Row = 32;
-    private const int Bars = 14;
-    /// 标题也能点
+    private static readonly RectangleF ChartFrame = new(Canvas.Margin, ChartTop, Canvas.Width - Canvas.Margin * 2, Chart);
+    private int? hoveredDay;
+    /// The title also acts as a back button.
     public static readonly RectangleF BackButton = new(6, 8, 150, 32);
 
     public TokenStats Stats = new();
@@ -13,13 +14,22 @@ internal sealed class TokenView
 
     public static string Name(Provider provider) => provider switch { Provider.Claude => "Claude Code", _ => provider.Name() };
 
-    /// 记录不满 30 天的产品，标出从哪天开始
+    public bool Hover(PointF? point)
+    {
+        var index = point is { } p && ChartFrame.Contains(p) && Stats.Days.Count != 0
+            ? TokenChart.IndexAt(p.X - ChartFrame.Left, ChartFrame.Width) : null;
+        if (index == hoveredDay) return false;
+        hoveredDay = index;
+        return true;
+    }
+
+    /// Show when records start for tools with fewer than 30 days of history.
     private List<string> Notes(DateTimeOffset now)
     {
         var start = TokenStats.Day(TokenStats.Span - 1, now);
         var partial = Stats.Providers.Select(provider => (provider, day: Stats.FirstDay(provider)!)).Where(x => string.CompareOrdinal(x.day, start) > 0).Select(x => Name(x.provider) + " " + ShortDay(x.day));
         return [L("Approximate. Includes context re-read from the cache.", "大致数字，包含从缓存重读的上下文。"),
-            .. partial.Chunk(3).Select((names, index) => (index == 0 ? L("Records start: ", "最早记录：") : "") + string.Join(L(", ", "，"), names))];   // 每行最多三个
+            .. partial.Chunk(3).Select((names, index) => (index == 0 ? L("Records start: ", "最早记录：") : "") + string.Join(L(", ", "，"), names))];
     }
     /// 2026-12-05 → 12/5
     private static string ShortDay(string day) => $"{int.Parse(day[5..7])}/{int.Parse(day[8..])}";
@@ -45,24 +55,37 @@ internal sealed class TokenView
             }
             if (view.IsScanning) String(L("Updating…", "统计中…"), MenuButton.X - 4, 16, 11, false, Theme.Secondary, alignRight: true);
 
-            var today = view.Stats.Total(null, 1, now);
-            var width = String(Format.Short(today.All), Left, Header - 2, 26, true, Theme.Primary);
-            String(L("today", "今天"), Left + width + 7, Header + 12, 12, false, Theme.Secondary);
-            String(L($"{Format.Short(today.Cached)} from cache", $"其中缓存 {Format.Short(today.Cached)}"), Right, Header + 13, 11, false, Theme.Tertiary, alignRight: true);
-            DrawChart();
+            var chart = new TokenChart(view.Stats, now);
+            var selection = view.hoveredDay is { } hovered ? chart.Days[hovered] : null;
+            var day = selection ?? chart.Days[^1];
+            var missing = selection != null && day.Amounts.Count == 0;
+            var total = missing ? "—" : selection == null || day.Total.All >= 10_000_000_000 ? Format.Short(day.Total.All) : day.Total.All.ToString("N0", System.Globalization.CultureInfo.InvariantCulture);
+            var size = selection == null ? 26 : total.Length > 11 ? 16 : 20;
+            var width = String(total, Left, Header + 24 - size, size, true, Theme.Primary, limit: 150);
+            String(selection?.Date ?? L("today", "今天"), Left + width + 7, Header + 12, 12, false, selection == null ? Theme.Secondary : Theme.Readable(Theme.Blue));
+            var cache = Format.Short(day.Total.Cached);
+            var cacheNote = missing ? L("No records", "暂无记录") : L($"{cache} from cache", $"其中缓存 {cache}");
+            String(cacheNote, Right, Header + 13, 11, false, Theme.Secondary, alignRight: true, limit: 103);
+            DrawChart(chart);
 
             float[] columns = [Right - 128, Right - 62, Right];
-            foreach (var (index, title) in new[] { L("Today", "今天"), L("7 days", "7 天"), L("30 days", "30 天") }.Index()) String(title, columns[index], Table, 10.5f, false, Theme.Tertiary, alignRight: true);
+            string[] titles = selection == null ? [L("Today", "今天"), L("7 days", "7 天"), L("30 days", "30 天")]
+                                                : [L("Total", "合计"), L("New", "新增"), L("Cached", "缓存")];
+            foreach (var (index, title) in titles.Index()) String(title, columns[index], Table, 10.5f, false, Theme.Secondary, alignRight: true);
             var y = Table + 22;
             foreach (var provider in providers)
             {
                 Line(y - 2);
                 Icon(provider, new RectangleF(Left, y + 4, 22, 22));
                 String(Name(provider), Left + 30, y + 6, 12.5f, false, Theme.Primary);
-                foreach (var (index, days) in new[] { 1, 7, TokenStats.Span }.Index())
+                long?[] counts;
+                if (selection != null)
+                    counts = selection.Amounts.TryGetValue(provider, out var tokens) ? [tokens.All, tokens.New, tokens.Cached] : [null, null, null];
+                else
+                    counts = [view.Stats.Total(provider, 1, now).All, view.Stats.Total(provider, 7, now).All, view.Stats.Total(provider, TokenStats.Span, now).All];
+                foreach (var (index, count) in counts.Index())
                 {
-                    var count = view.Stats.Total(provider, days, now).All;
-                    String(Format.Short(count), columns[index], y + 6, 12.5f, index == 0, count == 0 ? Theme.Tertiary : Theme.Primary, alignRight: true);
+                    String(count is { } value ? Format.Short(value) : "—", columns[index], y + 6, 12.5f, index == 0, count is null or 0 ? Theme.Tertiary : Theme.Primary, alignRight: true);
                 }
                 y += Row;
             }
@@ -70,23 +93,24 @@ internal sealed class TokenView
             foreach (var note in view.Notes(now)) { String(note, Left, y, 10.5f, false, Theme.Tertiary, limit: Right - Left); y += 15; }
         }
 
-        private void DrawChart()
+        private void DrawChart(TokenChart chart)
         {
-            var values = Enumerable.Range(0, Bars).Select(index => view.Stats.Days.GetValueOrDefault(TokenStats.Day(Bars - 1 - index, now))?.Values.Sum(tokens => tokens.All) ?? 0).ToArray();
+            var values = chart.Days.Select(day => day.Total.All).ToArray();
             var top = values.Max();
-            float step = (Right - Left + 5) / Bars, bottom = ChartTop + Chart;
+            float step = TokenChart.Step(ChartFrame.Width), bottom = ChartFrame.Bottom;
             foreach (var (index, value) in values.Index())
             {
                 var height = top == 0 ? 2 : Math.Max(2, Chart * value / top);
-                var bar = new RectangleF(Left + index * step, bottom - height, step - 5, height);
-                Fill(value == 0 ? Theme.Track : index == Bars - 1 ? Theme.Blue : Theme.Mix(Theme.Background, Theme.Blue, 0.5), bar, Math.Min(2.5f, height / 2));
-                // 只标最高的一天；今天的数字上面已有
-                if (top == 0 || index == Bars - 1 || Array.IndexOf(values, top) != index) continue;
+                var bar = new RectangleF(Left + index * step, bottom - height, step - TokenChart.Gap, height);
+                if (view.hoveredDay == index) Fill(Theme.Mix(Theme.Background, Theme.Blue, 0.13), new RectangleF(bar.X, ChartTop, bar.Width, Chart), 3);
+                var selected = index == (view.hoveredDay ?? TokenChart.Count - 1);
+                Fill(value == 0 ? Theme.Track : selected ? Theme.Blue : Theme.Mix(Theme.Background, Theme.Blue, 0.5), bar, Math.Min(2.5f, height / 2));
+                if (view.hoveredDay != null || top == 0 || index == TokenChart.Count - 1 || Array.IndexOf(values, top) != index) continue;
                 var label = Format.Short(value);
                 var size = Measure(label, 10, false);
                 String(label, Math.Clamp(bar.X + (bar.Width - size) / 2, Left, Right - size), bar.Y - 15, 10, false, Theme.Secondary);
             }
-            String(ShortDay(TokenStats.Day(Bars - 1, now)), Left, bottom + 4, 10, false, Theme.Tertiary);
+            String(ShortDay(chart.Days[0].Date), Left, bottom + 4, 10, false, Theme.Tertiary);
             String(L("Today", "今天"), Right, bottom + 4, 10, false, Theme.Tertiary, alignRight: true);
         }
     }

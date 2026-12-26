@@ -43,6 +43,10 @@ jobs:
           QuotaKite.app/Contents/MacOS/QuotaKite --png sample --demo
           test -s sample/panel-dark.png
           test -s sample/tokens-light.png
+          for theme in light dark; do
+            test -s "sample/tokens-hover-$theme.png"
+            if cmp -s "sample/tokens-$theme.png" "sample/tokens-hover-$theme.png"; then exit 1; fi
+          done
       - uses: actions/upload-artifact@v4
         with:
           name: QuotaKite-macOS

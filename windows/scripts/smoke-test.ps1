@@ -28,7 +28,13 @@ Check ($once.ExitCode -eq 0 -and (Get-Content "$output\once.txt").Count -ge 14) 
 
 foreach ($language in @('en'), @('zh', '--zh')) {
     $p = Start-Process $exe (@('--png', "`"$output\$($language[0])`"") + $language[1..9]) -Wait -PassThru
-    Check ($p.ExitCode -eq 0 -and (Get-ChildItem "$output\$($language[0])\*.png").Count -eq 12) "UI renders ($($language[0]))"
+    $folderPath = Join-Path $output $language[0]
+    Check ($p.ExitCode -eq 0 -and (Get-ChildItem "$folderPath\*.png").Count -eq 14) "UI renders ($($language[0]))"
+    foreach ($theme in 'light', 'dark') {
+        $summary = Get-FileHash "$folderPath\tokens-$theme.png"
+        $day = Get-FileHash "$folderPath\tokens-hover-$theme.png"
+        Check ($summary.Hash -ne $day.Hash) "hover changes the token chart ($($language[0]), $theme)"
+    }
 }
 
 Start-Process $exe '--open-panel'

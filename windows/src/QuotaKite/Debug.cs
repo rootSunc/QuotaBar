@@ -48,13 +48,13 @@ internal static class Debug
         ];
     }
 
-    /// 每个产品最近几天的用量，单位百万，今天排在最前
+    /// Daily usage in millions, starting with today. Match the macOS demo.
     private static TokenStats DemoTokens(DateTimeOffset now)
     {
         var stats = new TokenStats();
         foreach (var (provider, values) in new (Provider, double[])[]
         {
-            (Provider.Claude, [18, 26, 15, 9, 0, 14, 13, 21, 17, 9, 4, 1, 6, 12]), (Provider.Codex, [7, 14, 21, 11, 0, 0, 0, 11]),
+            (Provider.Claude, [18, 24, 14, 9, 3, 11, 16, 12, 8, 5, 2, 7, 13, 10]), (Provider.Codex, [7, 15, 12, 6, 0, 4, 9, 8, 3]),
             (Provider.Cursor, [2, 1, 3, 0, 0, 2]), (Provider.Kimi, [3, 5, 2, 4, 1]), (Provider.WorkBuddy, [1.4, 0.8, 2.1, 0, 0.6, 1.2]),
         })
             foreach (var (back, value) in values.Index())
@@ -90,6 +90,10 @@ internal static class Debug
                 Save(view.Height, Path.Combine(folder, $"{(open ? "panel-expanded" : "panel")}-{name}.png"), graphics => view.Draw(graphics, theme, 2, now));
             }
             Save(tokens.Height(now), Path.Combine(folder, $"tokens-{name}.png"), graphics => tokens.Draw(graphics, theme, 2, now));
+            // Preview the previous day using the same hit testing as the live chart.
+            tokens.Hover(new PointF(322, 120));
+            Save(tokens.Height(now), Path.Combine(folder, $"tokens-hover-{name}.png"), graphics => tokens.Draw(graphics, theme, 2, now));
+            tokens.Hover(null);
             var empty = new PanelView { ShowsTokens = true };
             Save(empty.Height, Path.Combine(folder, $"empty-{name}.png"), graphics => empty.Draw(graphics, theme, 2, now));
             foreach (var size in new[] { 16, 32 })

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.6.0 (2026-12-26)
+
+- Expand a tool to see local reset times alongside countdowns. Hover over a reset time to see the full date and time down to the second.
+- Hover over any day in the 14-day token chart to see its total and a breakdown of new and cached tokens by tool. Move away to return to the 7-day and 30-day totals.
+- Fixed countdowns that showed a reset up to a minute early. The final minute now shows as less than a minute, followed by a refresh indicator when the reset is due.
+
 ## 0.5.0 (2026-12-26)
 
 - Renamed QuotaBar to QuotaKite. Existing settings and saved accounts stay in their original directories.
