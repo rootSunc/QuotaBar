@@ -6,6 +6,17 @@ enum Debug {
         if arguments.contains("--zh") { Language.current = .zh } else if arguments.contains("--png") { Language.current = .en }
         if let index = arguments.firstIndex(of: "--png"), index + 1 < arguments.count {
             let sample = arguments.contains("--demo")
+            // Demo exports must use the bundled artwork even on a Mac with other apps installed.
+            if sample {
+                guard NSImage.quotaKiteLogo?.isValid == true else {
+                    fputs(L("Cannot load AppIcon.icns\n", "无法加载 AppIcon.icns\n"), stderr)
+                    exit(1)
+                }
+                for provider in Provider.allCases where NSImage.providerIcon(provider)?.isValid != true {
+                    fputs(L("Cannot load the icon for \(provider.name)\n", "无法加载 \(provider.name) 的图标\n"), stderr)
+                    exit(1)
+                }
+            }
             render(sample ? demo : query(quiet: true), sample ? demoTokens : countTokens(), to: arguments[index + 1])
         } else if arguments.contains("--tokens") {
             let start = Date(), stats = countTokens()

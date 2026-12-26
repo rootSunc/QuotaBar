@@ -1,9 +1,5 @@
 import AppKit
 
-extension NSImage {
-    static let quotaKiteLogo = Bundle.main.image(forResource: "AppIcon") ?? Bundle.module.image(forResource: "AppIcon")
-}
-
 /// Show the app icon until there are quotas to display.
 struct StatusImage: Equatable {
     struct Bar: Equatable { var provider: Provider; var used: Int }

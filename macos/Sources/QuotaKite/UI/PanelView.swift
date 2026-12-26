@@ -81,7 +81,7 @@ class PanelView: NSView {
         bitmap.size = side.size
         NSGraphicsContext.saveGraphicsState()
         NSGraphicsContext.current = NSGraphicsContext(bitmapImageRep: bitmap)
-        if let bundled = Self.bundledIcon(provider) {
+        if let bundled = NSImage.providerIcon(provider) {
             bundled.draw(in: side)
         } else {
             let names: [Provider: [String]] = [.claude: ["Claude"], .codex: ["Codex"], .cursor: ["Grok Build", "Cursor"], .antigravity: ["Antigravity"],
@@ -100,18 +100,6 @@ class PanelView: NSView {
         image.addRepresentation(bitmap)
         icons[provider] = image
         return image
-    }
-
-    /// The README and both panels use the same provider identifiers.
-    private static func bundledIcon(_ provider: Provider) -> NSImage? {
-        let name = provider == .codex ? "openai" : provider.rawValue
-        let folders = [Bundle.module.resourceURL, Bundle.main.resourceURL, Bundle.main.bundleURL.appendingPathComponent("Contents/Resources")].compactMap { $0 }
-        for folder in folders {
-            for path in [folder.appendingPathComponent("ProviderIcons/\(name).png"), folder.appendingPathComponent("\(name).png")] {
-                if let image = NSImage(contentsOf: path) { return image }
-            }
-        }
-        return nil
     }
 
     // MARK: Accessibility

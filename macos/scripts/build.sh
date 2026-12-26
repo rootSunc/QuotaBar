@@ -6,29 +6,29 @@ set -e
 cd "$(dirname "$0")/.."
 if [ "$1" = dmg ]; then archs="arm64 x86_64"; dmg=1; else archs=$(uname -m); dmg=; fi
 # Build separately to avoid Xcode 16 language version errors on universal builds.
+build_quota_kite() {
+    swift build -c release --product QuotaKite --arch "$arch" --scratch-path ".build/$arch-release" \
+        -Xswiftc -DQUOTAKITE_APP "$@"
+}
 set --
-bundle=
 for arch in $archs; do
-    options="-c release --product QuotaKite --arch $arch --scratch-path .build/$arch-release"
-    swift build $options
-    bin=$(swift build $options --show-bin-path)
+    build_quota_kite
+    bin=$(build_quota_kite --show-bin-path)
     set -- "$@" "$bin/QuotaKite"
-    bundle=$bin
 done
 app=dist/QuotaKite.app
+resources="$app/Contents/Resources"
 rm -rf "$app"
-mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources/claude-plugin"
+mkdir -p "$app/Contents/MacOS" "$resources/ProviderIcons" "$resources/claude-plugin"
 lipo -create "$@" -output "$app/Contents/MacOS/QuotaKite"
 strip -x "$app/Contents/MacOS/QuotaKite"
 cp Resources/Info.plist "$app/Contents/"
 for key in CFBundleShortVersionString CFBundleVersion; do plutil -replace $key -string "$(cat ../VERSION)" "$app/Contents/Info.plist"; done
-# Keep a single copy of the app icon where Finder can read it.
-resources="$app/Contents/Resources/QuotaKite_QuotaKite.bundle"
-cp -R "$bundle/QuotaKite_QuotaKite.bundle" "$resources"
-if [ -d "$resources/Contents/Resources" ]; then resources="$resources/Contents/Resources"; fi
-mv "$resources/AppIcon.icns" "$app/Contents/Resources/"
-cp -R ../shared/claude-plugin/.claude-plugin ../shared/claude-plugin/hooks "$app/Contents/Resources/claude-plugin/"
-rm -rf "$app/Contents/Resources/claude-plugin/.claude-plugin/types"
+# The app owns its resources, independent of SwiftPM's build directory and bundle layout.
+cp Resources/AppIcon.icns "$resources/"
+cp Sources/QuotaKite/ProviderIcons/*.png "$resources/ProviderIcons/"
+cp -R ../shared/claude-plugin/.claude-plugin ../shared/claude-plugin/hooks "$resources/claude-plugin/"
+rm -rf "$resources/claude-plugin/.claude-plugin/types"
 if [ -n "$SIGN_IDENTITY" ]; then codesign --force --options runtime --timestamp --sign "$SIGN_IDENTITY" "$app"; else codesign --force --sign - "$app"; fi
 echo "$app"
 [ -n "$dmg" ] || exit 0

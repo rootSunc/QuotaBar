@@ -5,6 +5,13 @@ import XCTest
 final class PanelDetailTests: XCTestCase {
     private let now = Calendar(identifier: .gregorian).date(from: DateComponents(year: 2026, month: 12, day: 31, hour: 22, minute: 30, second: 15))!
 
+    func testSwiftPackageLoadsEveryBundledIcon() {
+        XCTAssertTrue(NSImage.quotaKiteLogo?.isValid == true)
+        for provider in Provider.allCases {
+            XCTAssertTrue(NSImage.providerIcon(provider)?.isValid == true, provider.rawValue)
+        }
+    }
+
     func testResetInLocalTimeAcrossNewYear() {
         let saved = Language.current
         defer { Language.current = saved }
